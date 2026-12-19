@@ -183,7 +183,7 @@ export const Dashboard = () => {
             {totalCapacity}
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            6 &times; 30 desks + 4 &times; 20 PCs
+            3 &times; 30 desks + 3 &times; 20 PCs
           </div>
         </div>
 
@@ -231,7 +231,7 @@ export const Dashboard = () => {
         <div className="krono-card rounded-lg p-10 text-center space-y-3">
           <h3 className="text-sm font-semibold text-slate-900">No venues match the active filters</h3>
           <p className="text-xs text-slate-500">
-            Clear your search query or block selection to display all 10 examination venues.
+            Clear your search query or block selection to display all 6 examination venues.
           </p>
           <button
             onClick={() => {

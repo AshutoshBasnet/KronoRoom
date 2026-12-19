@@ -18,13 +18,9 @@ const ROOM_OPTIONS = [
   { code: 'AB-101', label: 'AB-101 — Alumni Block (30 seats)' },
   { code: 'AB-102', label: 'AB-102 — Alumni Block (30 seats)' },
   { code: 'AB-103', label: 'AB-103 — Alumni Block (30 seats)' },
-  { code: 'AB-104', label: 'AB-104 — Alumni Block (30 seats)' },
-  { code: 'AB-105', label: 'AB-105 — Alumni Block (30 seats)' },
-  { code: 'AB-106', label: 'AB-106 — Alumni Block (30 seats)' },
   { code: 'LAB-01', label: 'LAB-01 — Computer Lab (20 seats)' },
   { code: 'LAB-02', label: 'LAB-02 — Computer Lab (20 seats)' },
-  { code: 'LAB-03', label: 'LAB-03 — Computer Lab (20 seats)' },
-  { code: 'LAB-04', label: 'LAB-04 — Computer Lab (20 seats)' }
+  { code: 'LAB-03', label: 'LAB-03 — Computer Lab (20 seats)' }
 ];
 
 const STATUS_BADGES = {
@@ -41,7 +37,7 @@ export const ExamMonitoring = () => {
 
   const [candidates, setCandidates] = useState([]);
   const [summary, setSummary] = useState({ total: 0, present: 0, late: 0, absent: 0, pending: 0 });
-  const [venueTotals, setVenueTotals] = useState({ totalRooms: 10, totalCapacity: 260 });
+  const [venueTotals, setVenueTotals] = useState({ totalRooms: 6, totalCapacity: 150 });
   const [isLoading, setIsLoading] = useState(true);
 
   const [search, setSearch] = useState('');
@@ -92,7 +88,7 @@ export const ExamMonitoring = () => {
         setSummary(candRes.data.summary || { total: 0, present: 0, late: 0, absent: 0, pending: 0 });
       }
       if (sumRes.data.success) {
-        setVenueTotals(sumRes.data.totals || { totalRooms: 10, totalCapacity: 260 });
+        setVenueTotals(sumRes.data.totals || { totalRooms: 6, totalCapacity: 150 });
       }
     } catch (err) {
       console.error('Error loading exam data:', err);
@@ -449,7 +445,7 @@ export const ExamMonitoring = () => {
               onChange={(e) => setRoomFilter(e.target.value)}
               className="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-xs text-slate-700 focus:outline-none focus:border-blue-700"
             >
-              <option value="all">All 10 Venues</option>
+              <option value="all">All 6 Venues</option>
               {ROOM_OPTIONS.map((r) => (
                 <option key={r.code} value={r.code}>
                   {r.label}

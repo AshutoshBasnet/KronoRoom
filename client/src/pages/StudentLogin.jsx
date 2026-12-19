@@ -186,7 +186,7 @@ export const StudentLogin = () => {
         </div>
 
         <p className="text-center text-[11px] text-slate-500">
-          London Metropolitan University &middot; 10 Exam Venues (260 Seats)
+          London Metropolitan University &middot; 6 Exam Venues (150 Seats)
         </p>
       </div>
     </div>

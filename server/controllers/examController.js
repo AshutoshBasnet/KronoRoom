@@ -127,7 +127,7 @@ export const getCandidates = async (req, res, next) => {
   }
 };
 
-// @desc    Get aggregated exam attendance summary across all 10 venues
+// @desc    Get aggregated exam attendance summary across all 6 venues
 // @route   GET /api/exams/summary
 // @access  Public
 export const getExamSummary = async (req, res, next) => {

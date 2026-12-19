@@ -33,8 +33,8 @@ export const FilterBar = ({
 
   const categories = [
     { id: 'all', label: `All Venues (${totalRooms})` },
-    { id: 'written_exam_hall', label: 'Alumni Block Halls (6)' },
-    { id: 'computer_lab', label: 'Computer Labs (4)' }
+    { id: 'written_exam_hall', label: 'Alumni Block Halls (3)' },
+    { id: 'computer_lab', label: 'Computer Labs (3)' }
   ];
 
   return (

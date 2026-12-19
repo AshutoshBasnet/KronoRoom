@@ -50,8 +50,8 @@ export const Landing = () => {
     };
   }, []);
 
-  const totalRooms = examSummary?.totalRooms ?? (liveRooms.length || 10);
-  const totalCapacity = examSummary?.totalCapacity ?? 260;
+  const totalRooms = examSummary?.totalRooms ?? (liveRooms.length || 6);
+  const totalCapacity = examSummary?.totalCapacity ?? 150;
   const activeVenues = liveRooms.filter((r) => r.isOccupied).length;
   const checkedIn = (examSummary?.present || 0) + (examSummary?.late || 0);
   const assigned = examSummary?.totalCandidates || 0;
@@ -109,7 +109,7 @@ export const Landing = () => {
                       {totalRooms}
                     </dd>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      6 Alumni Block &middot; 4 Labs
+                      3 Alumni Block &middot; 3 Labs
                     </div>
                   </div>
                   <div className="p-4">
@@ -118,7 +118,7 @@ export const Landing = () => {
                       {totalCapacity}
                     </dd>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      180 desks &middot; 80 workstations
+                      90 desks &middot; 60 workstations
                     </div>
                   </div>
                   <div className="p-4">
@@ -163,7 +163,7 @@ export const Landing = () => {
                 Student Services Administration
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Download the locked 7-column Excel template, bulk import examination rosters with strict schema validation, manage the 10 venues, and export final attendance sheets.
+                Download the locked 7-column Excel template, bulk import examination rosters with strict schema validation, manage the 6 venues, and export final attendance sheets.
               </p>
             </div>
             <Link
@@ -213,7 +213,7 @@ export const Landing = () => {
                 Student Candidate Portal
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Check individual examination room assignments (`AB-101`–`AB-106` or `LAB-01`–`LAB-04`), assigned desk or workstation numbers, and recorded attendance status.
+                Check individual examination room assignments (`AB-101`–`AB-103` or `LAB-01`–`LAB-03`), assigned desk or workstation numbers, and recorded attendance status.
               </p>
             </div>
             <Link
@@ -230,7 +230,7 @@ export const Landing = () => {
         <div className="krono-card rounded-lg overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Standardized Venue Allocation (260 Total Seats)
+              Standardized Venue Allocation (150 Total Seats)
             </h3>
             <span className="text-xs text-slate-500 font-mono">AY 2026/27 Configuration</span>
           </div>
@@ -248,20 +248,20 @@ export const Landing = () => {
               <tbody className="divide-y divide-slate-200 text-slate-700 bg-white">
                 <tr>
                   <td className="py-3 px-5 font-semibold text-slate-900">Alumni Block</td>
-                  <td className="py-3 px-4 font-mono">AB-101 – AB-106 (6 rooms)</td>
+                  <td className="py-3 px-4 font-mono">AB-101 – AB-103 (3 rooms)</td>
                   <td className="py-3 px-4">Written Examination Hall</td>
                   <td className="py-3 px-4 font-mono">S-01 – S-30</td>
                   <td className="py-3 px-5 text-right font-mono font-semibold text-slate-900">
-                    6 &times; 30 = 180 seats
+                    3 &times; 30 = 90 seats
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3 px-5 font-semibold text-slate-900">Computer Labs</td>
-                  <td className="py-3 px-4 font-mono">LAB-01 – LAB-04 (4 rooms)</td>
+                  <td className="py-3 px-4 font-mono">LAB-01 – LAB-03 (3 rooms)</td>
                   <td className="py-3 px-4">Computer Practical Lab</td>
                   <td className="py-3 px-4 font-mono">PC-01 – PC-20</td>
                   <td className="py-3 px-5 text-right font-mono font-semibold text-slate-900">
-                    4 &times; 20 = 80 seats
+                    3 &times; 20 = 60 seats
                   </td>
                 </tr>
               </tbody>

@@ -26,7 +26,7 @@ export async function autoSeedIfEmpty() {
       return;
     }
 
-    console.log('[AutoSeed]: Seeding KronoRoom Examination Attendance & Monitoring data (10 rooms, 260 seats)...');
+    console.log('[AutoSeed]: Seeding KronoRoom Examination Attendance & Monitoring data (6 rooms, 150 seats)...');
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash('Password123', salt);
@@ -77,9 +77,9 @@ export async function autoSeedIfEmpty() {
 
     const [adminUser, invigilatorUser] = users;
 
-    // 2. Create 10 Examination Venues (6 Alumni Block x 30 seats = 180, 4 Computer Labs x 20 seats = 80; Total = 260 seats)
+    // 2. Create 6 Examination Venues (3 Alumni Block x 30 seats = 90, 3 Computer Labs x 20 seats = 60; Total = 150 seats)
     const rooms = await Room.insertMany([
-      // Alumni Block — 6 Written Exam Halls (30 seats each)
+      // Alumni Block — 3 Written Exam Halls (30 seats each)
       {
         roomNumber: 'AB-101',
         building: 'Alumni Block',
@@ -104,31 +104,7 @@ export async function autoSeedIfEmpty() {
         amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
         isActive: true
       },
-      {
-        roomNumber: 'AB-104',
-        building: 'Alumni Block',
-        capacity: 30,
-        type: 'written_exam_hall',
-        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
-        isActive: true
-      },
-      {
-        roomNumber: 'AB-105',
-        building: 'Alumni Block',
-        capacity: 30,
-        type: 'written_exam_hall',
-        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
-        isActive: true
-      },
-      {
-        roomNumber: 'AB-106',
-        building: 'Alumni Block',
-        capacity: 30,
-        type: 'written_exam_hall',
-        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
-        isActive: true
-      },
-      // Computer Practical Labs — 4 Lab Rooms (20 seats each)
+      // Computer Practical Labs — 3 Lab Rooms (20 seats each)
       {
         roomNumber: 'LAB-01',
         building: 'Computer Labs',
@@ -147,14 +123,6 @@ export async function autoSeedIfEmpty() {
       },
       {
         roomNumber: 'LAB-03',
-        building: 'Computer Labs',
-        capacity: 20,
-        type: 'computer_lab',
-        amenities: ['20 Practical Workstations', 'Exam Lockdown Network', 'AC', 'CCTV Monitoring'],
-        isActive: true
-      },
-      {
-        roomNumber: 'LAB-04',
         building: 'Computer Labs',
         capacity: 20,
         type: 'computer_lab',
@@ -317,7 +285,7 @@ export async function autoSeedIfEmpty() {
       ]);
     }
 
-    console.log('[AutoSeed]: ✅ Initial KronoRoom Examination data seeded (10 rooms, 260 seats)!');
+    console.log('[AutoSeed]: ✅ Initial KronoRoom Examination data seeded (6 rooms, 150 seats)!');
   } catch (err) {
     console.error('[AutoSeed Error]:', err.message);
   }

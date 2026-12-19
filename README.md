@@ -2,7 +2,7 @@
 
 **KronoRoom (`Examination-Version`)** is a real-time Full-Stack MERN (MongoDB, Express.js, React 19, Node.js) **Examination Attendance and Monitoring System** tailored for **Student Services** at **London Metropolitan University** (Islington College).
 
-Pivoted from the original classroom booking platform (preserved on the `Classroom-Version` branch), this version streamlines examination administration across **10 examination venues (260 total seats)** with standardized fixed-schema Excel bulk imports, manual candidate management, strict Role-Based Access Control (RBAC), and live WebSocket-powered attendance monitoring.
+Pivoted from the original classroom booking platform (preserved on the `Classroom-Version` branch), this version streamlines examination administration across **6 examination venues (150 total seats)** with standardized fixed-schema Excel bulk imports, manual candidate management, strict Role-Based Access Control (RBAC), and live WebSocket-powered attendance monitoring.
 
 > **Branch:** `Examination-Version` &nbsp;|&nbsp; **Original Booking App:** `Classroom-Version` &nbsp;|&nbsp; **Primary Client:** Student Services
 
@@ -10,7 +10,7 @@ Pivoted from the original classroom booking platform (preserved on the `Classroo
 
 ## 🚀 Key Features & Capabilities
 
-- 🏢 **10-Venue Examination Setup (260 Seats Total):** Pre-configured for **6 Alumni Block written examination halls** (`AB-101` to `AB-106`, 30 seats each = 180 seats) and **4 Computer Practical Labs** (`LAB-01` to `LAB-04`, 20 seats each = 80 seats).
+- 🏢 **6-Venue Examination Setup (150 Seats Total):** Pre-configured for **3 Alumni Block written examination halls** (`AB-101` to `AB-103`, 30 seats each = 90 seats) and **3 Computer Practical Labs** (`LAB-01` to `LAB-03`, 20 seats each = 60 seats).
 - 📊 **Standardized Excel Student Database (`.xlsx`):**
   - Download a standardized `.xlsx` template with locked schema columns.
   - **Bulk Excel import** with strict server-side validation (header schema match, email format, active venue check, seat prefix/capacity bounds, duplicate `LMU_ID` and duplicate `Exam_Room + Seat_Number` detection).
@@ -21,7 +21,7 @@ Pivoted from the original classroom booking platform (preserved on the `Classroo
 - 🔐 **Role-Based Access Control (RBAC):** Distinct server-enforced and route-guarded permissions for **Student Services (`admin`)**, **Invigilators / Faculty (`teacher`)**, and **Students (`student`)**.
 - 💺 **Interactive Seat Map & Live Venue Status:** Aggregated live occupancy combining active sessions and checked-in exam candidates (`Present` / `Late`) per venue, with a `Live Status` indicator.
 - 🌊 **Modern Institutional UI:** React 19 + Tailwind CSS v4 with obsidian slate surfaces, Royal Blue accents, Framer Motion transitions, 3D adaptive navigation bar, and WebGL fluid background (`ogl`).
-- 💾 **Dual-Mode Zero-Config Database:** Connects to MongoDB / MongoDB Atlas via `MONGO_URI`, or automatically falls back to an embedded `mongodb-memory-server` instance with automatic seeding of the 10-venue examination dataset.
+- 💾 **Dual-Mode Zero-Config Database:** Connects to MongoDB / MongoDB Atlas via `MONGO_URI`, or automatically falls back to an embedded `mongodb-memory-server` instance with automatic seeding of the 6-venue examination dataset.
 
 ---
 
@@ -50,7 +50,7 @@ Pivoted from the original classroom booking platform (preserved on the `Classroo
 │                           APPLICATION SERVER                            │
 │  Node.js (ESM) • Express.js • Socket.io Event Bus • RBAC Middleware     │
 │  - /api/auth     : JWT Authentication & User Profiles                   │
-│  - /api/rooms    : 10 Exam Venues & Live Status (with Attendance)       │
+│  - /api/rooms    : 6 Exam Venues & Live Status (with Attendance)        │
 │  - /api/exams    : Roster, Excel Template/Import/Export & Attendance    │
 │  - /api/bookings : Session/Seat Booking Support                         │
 └──────────────────┬──────────────────────────────────────────────────────┘
@@ -60,7 +60,7 @@ Pivoted from the original classroom booking platform (preserved on the `Classroo
 │                          PERSISTENCE LAYER                              │
 │  MongoDB / Atlas  OR  Embedded mongodb-memory-server (Auto-Seeded)      │
 │  - Users           : Credentials, ID cards & RBAC roles                 │
-│  - Rooms           : 10 exam venues (6 Alumni Block + 4 Computer Labs)  │
+│  - Rooms           : 6 exam venues (3 Alumni Block + 3 Computer Labs)   │
 │  - ExamCandidates  : Fixed-schema roster, unique room+seat, attendance  │
 │  - Bookings        : Active exam sessions & legacy room reservations    │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -78,7 +78,7 @@ Every bulk `.xlsx` upload (max **5 MB**) and manual record creation/edit is stri
 | `Full_Name` | Required | `Ashutosh Basnet` |
 | `Email` | Required, valid email format, lowercased | `np01cp4a230190@islingtoncollege.edu.np` |
 | `Module_Code` | Required, trimmed & uppercased | `CS6P05NI` |
-| `Exam_Room` | Required, must match an active venue (`AB-101`–`AB-106`, `LAB-01`–`LAB-04`) | `AB-101` |
+| `Exam_Room` | Required, must match an active venue (`AB-101`–`AB-103`, `LAB-01`–`LAB-03`) | `AB-101` |
 | `Seat_Number` | Required, unique per room; format `S-01`–`S-30` (Alumni Block) or `PC-01`–`PC-20` (Labs) | `S-01` / `PC-01` |
 | `Attendance_Status` | Must be one of: `Pending`, `Present`, `Absent`, `Late` | `Pending` |
 
@@ -96,17 +96,17 @@ Uploads with missing columns, unexpected extra columns, invalid venues, out-of-r
 
 ---
 
-## 🏢 Examination Venue Roster (10 Rooms • 260 Seats)
+## 🏢 Examination Venue Roster (6 Rooms • 150 Seats)
 
-### Alumni Block — Written Examination Halls (180 Seats)
+### Alumni Block — Written Examination Halls (90 Seats)
 | Room Number | Building | Capacity | Type | Seat Format |
 | :--- | :--- | :--- | :--- | :--- |
-| `AB-101` – `AB-106` | Alumni Block | 30 seats each (180 total) | `written_exam_hall` | `S-01` – `S-30` |
+| `AB-101` – `AB-103` | Alumni Block | 30 seats each (90 total) | `written_exam_hall` | `S-01` – `S-30` |
 
-### Computer Labs — Practical Examinations (80 Seats)
+### Computer Labs — Practical Examinations (60 Seats)
 | Room Number | Building | Capacity | Type | Seat Format |
 | :--- | :--- | :--- | :--- | :--- |
-| `LAB-01` – `LAB-04` | Computer Labs | 20 seats each (80 total) | `computer_lab` | `PC-01` – `PC-20` |
+| `LAB-01` – `LAB-03` | Computer Labs | 20 seats each (60 total) | `computer_lab` | `PC-01` – `PC-20` |
 
 ---
 
@@ -129,7 +129,7 @@ MONGO_URI=mongodb://127.0.0.1:27017/smart-classroom
 JWT_SECRET=your_secure_jwt_secret_key
 CLIENT_URL=http://localhost:5173
 ```
-*(If local/remote MongoDB is unreachable, the server automatically starts an in-memory `mongodb-memory-server` database and auto-seeds all 10 venues, users, and sample candidates via `server/utils/autoSeed.js`.)*
+*(If local/remote MongoDB is unreachable, the server automatically starts an in-memory `mongodb-memory-server` database and auto-seeds all 6 venues, users, and sample candidates via `server/utils/autoSeed.js`.)*
 
 ### 4. Install Dependencies
 ```bash
@@ -151,7 +151,7 @@ npm run client
 - **API Health Check:** `http://localhost:5000/api/health`
 - **Production Build Check:** `npm run build` (outputs to `client/dist`)
 
-> **Note on Seeding:** On startup against an empty database, `server/utils/autoSeed.js` automatically seeds the 10-venue examination dataset and sample `ExamCandidate` records. The standalone `npm run seed` script (`server/seed.js`) is retained from the legacy classroom-booking setup.
+> **Note on Seeding:** On startup against an empty database, `server/utils/autoSeed.js` automatically seeds the 6-venue examination dataset and sample `ExamCandidate` records. The standalone `npm run seed` script (`server/seed.js`) is retained from the legacy classroom-booking setup.
 
 ---
 
@@ -172,7 +172,7 @@ npm run client
 ### Examination Attendance & Monitoring (`/api/exams`)
 | Method | Endpoint | Access (RBAC) | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/exams/summary` | Public | Live aggregated counts across all 10 venues (260 seats) |
+| `GET` | `/api/exams/summary` | Public | Live aggregated counts across all 6 venues (150 seats) |
 | `GET` | `/api/exams/candidates` | `student`, `teacher`, `admin` | List candidates (students see only their own record) |
 | `GET` | `/api/exams/template` | `admin` | Download standardized `.xlsx` template (`KronoRoom_Exam_Template.xlsx`) |
 | `GET` | `/api/exams/export` | `admin`, `teacher` | Export current roster & attendance as `.xlsx` |
@@ -208,7 +208,7 @@ npm run client
 | Route | View | Access |
 | :--- | :--- | :--- |
 | `/` | Landing page (Examination Attendance & Monitoring overview) | Public |
-| `/dashboard` | Live Exam Venue Monitoring grid (10 venues, `Live Status`) | Public |
+| `/dashboard` | Live Exam Venue Monitoring grid (6 venues, `Live Status`) | Public |
 | `/exams` | Examination Attendance & Monitoring Console (Excel import/export, live marking) | Authenticated (`admin`, `teacher`, `student`) |
 | `/login/student` | Student Portal login (with quick-fill demo accounts) | Public |
 | `/login/faculty` | Student Services & Invigilator login (with quick-fill demo accounts) | Public |
