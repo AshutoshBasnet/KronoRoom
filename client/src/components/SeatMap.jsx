@@ -208,9 +208,9 @@ export const SeatMap = ({
     <div className="space-y-5 select-none">
       {/* Front Screen / Panoramic Stage Area (Stitch Precision) */}
       <div className="w-full max-w-2xl mx-auto text-center space-y-2">
-        {/* Ambient Curved Stage Projection Display Arc */}
-        <div className="relative h-4 w-full flex items-center justify-center">
-          <div className="w-4/5 h-2.5 rounded-t-full bg-gradient-to-r from-emerald-500/10 via-blue-500/80 to-emerald-500/10 shadow-[0_4px_24px_rgba(59,130,246,0.45)] border-t border-blue-400/40" />
+        {/* Front Board Indicator */}
+        <div className="relative h-3 w-full flex items-center justify-center">
+          <div className="w-44 sm:w-52 h-2 rounded-sm bg-gradient-to-r from-blue-500/20 via-blue-500/80 to-blue-500/20 shadow-[0_4px_20px_rgba(59,130,246,0.45)] border border-blue-400/40" />
         </div>
         <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-mono font-bold text-slate-300 tracking-widest shadow-sm uppercase">
           <Monitor className="w-3.5 h-3.5 text-blue-400" />
