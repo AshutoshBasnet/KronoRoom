@@ -2,17 +2,20 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Room from '../models/Room.js';
 import Booking from '../models/Booking.js';
+import ExamCandidate from '../models/ExamCandidate.js';
 
 export async function autoSeedIfEmpty() {
   try {
     // Security Enforcement: Sanitize any unauthorized admin accounts
-    // Only the master admin (admin@londonmet.ac.uk) is permitted to hold the 'admin' role.
+    // Only the master Student Services admin (admin@londonmet.ac.uk) is permitted to hold the 'admin' role.
     const unauthorizedAdmins = await User.updateMany(
       { role: 'admin', email: { $ne: 'admin@londonmet.ac.uk' } },
       { $set: { role: 'student' } }
     );
     if (unauthorizedAdmins.modifiedCount > 0) {
-      console.log(`[Security Policy]: Downgraded ${unauthorizedAdmins.modifiedCount} unauthorized admin account(s) to student role.`);
+      console.log(
+        `[Security Policy]: Downgraded ${unauthorizedAdmins.modifiedCount} unauthorized admin account(s) to student role.`
+      );
     }
 
     const userCount = await User.countDocuments();
@@ -23,142 +26,298 @@ export async function autoSeedIfEmpty() {
       return;
     }
 
-    console.log('[AutoSeed]: Seeding initial London Met campus data...');
+    console.log('[AutoSeed]: Seeding KronoRoom Examination Attendance & Monitoring data (10 rooms, 260 seats)...');
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash('Password123', salt);
 
-    // 1. Create Users (Strict single admin)
+    // 1. Create Users (RBAC: Student Services Admin, Invigilator/Faculty, Student)
     const users = await User.insertMany([
       {
-        name: 'Campus Estates & IT Admin',
+        name: 'Student Services Admin',
         email: 'admin@londonmet.ac.uk',
         passwordHash,
-        idCardNumber: 'LM-ADM-001',
+        idCardNumber: 'SS-ADM-001',
         role: 'admin',
-        department: 'Campus Estates & IT Services'
+        department: 'Student Services — Examination Office'
       },
       {
-        name: 'Subigyan Adhikari',
+        name: 'Subigyan Adhikari (Invigilator)',
         email: 's.adhikari@londonmet.ac.uk',
         passwordHash,
-        idCardNumber: 'LM-FAC-101',
+        idCardNumber: 'LM-INV-101',
         role: 'teacher',
         department: 'Computing & Engineering'
       },
       {
         name: 'Ashutosh Basnet',
-        email: 'a.basnet@londonmet.ac.uk',
+        email: 'np01cp4a230190@islingtoncollege.edu.np',
         passwordHash,
-        idCardNumber: 'LM-STU-202401',
+        idCardNumber: '23049036',
         role: 'student',
-        department: 'Computing & Digital Media'
+        department: 'BSc (Hons) Computing'
       },
       {
         name: 'Anmol Poudel',
         email: 'a.poudel@londonmet.ac.uk',
         passwordHash,
-        idCardNumber: 'LM-STU-202402',
+        idCardNumber: '24046712',
         role: 'student',
-        department: 'Architecture & Engineering'
+        department: 'BSc (Hons) Computing'
       },
       {
         name: 'Parjun Rai',
         email: 'p.rai@londonmet.ac.uk',
         passwordHash,
-        idCardNumber: 'LM-STU-202403',
+        idCardNumber: '23049041',
         role: 'student',
-        department: 'Business & Human Sciences'
+        department: 'BSc (Hons) Computing'
       }
     ]);
 
-    const [adminUser, facultySubigyan, studentAshutosh] = users;
+    const [adminUser, invigilatorUser] = users;
 
-    // 2. Create Rooms
+    // 2. Create 10 Examination Venues (6 Alumni Block x 30 seats = 180, 4 Computer Labs x 20 seats = 80; Total = 260 seats)
     const rooms = await Room.insertMany([
+      // Alumni Block — 6 Written Exam Halls (30 seats each)
       {
-        roomNumber: 'Lab-01',
-        building: 'Skill Block',
-        capacity: 50,
+        roomNumber: 'AB-101',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      {
+        roomNumber: 'AB-102',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      {
+        roomNumber: 'AB-103',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      {
+        roomNumber: 'AB-104',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      {
+        roomNumber: 'AB-105',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      {
+        roomNumber: 'AB-106',
+        building: 'Alumni Block',
+        capacity: 30,
+        type: 'written_exam_hall',
+        amenities: ['30 Exam Desks', 'CCTV Monitoring', 'Digital Wall Clock', 'AC'],
+        isActive: true
+      },
+      // Computer Practical Labs — 4 Lab Rooms (20 seats each)
+      {
+        roomNumber: 'LAB-01',
+        building: 'Computer Labs',
+        capacity: 20,
         type: 'computer_lab',
-        amenities: ['High Power Workstations', 'AC', 'Smart Board'],
+        amenities: ['20 Practical Workstations', 'Exam Lockdown Network', 'AC', 'CCTV Monitoring'],
         isActive: true
       },
       {
-        roomNumber: 'Lab-02',
-        building: 'Skill Block',
-        capacity: 50,
+        roomNumber: 'LAB-02',
+        building: 'Computer Labs',
+        capacity: 20,
         type: 'computer_lab',
-        amenities: ['High Power Workstations', 'AC', 'Smart Board'],
+        amenities: ['20 Practical Workstations', 'Exam Lockdown Network', 'AC', 'CCTV Monitoring'],
         isActive: true
       },
       {
-        roomNumber: 'LT-01',
-        building: 'London Block',
-        capacity: 80,
-        type: 'seminar_room',
-        amenities: ['Small Projector', 'AC'],
+        roomNumber: 'LAB-03',
+        building: 'Computer Labs',
+        capacity: 20,
+        type: 'computer_lab',
+        amenities: ['20 Practical Workstations', 'Exam Lockdown Network', 'AC', 'CCTV Monitoring'],
         isActive: true
       },
       {
-        roomNumber: 'LT-02',
-        building: 'London Block',
-        capacity: 80,
-        type: 'seminar_room',
-        amenities: ['Small Projector', 'AC'],
-        isActive: true
-      },
-      {
-        roomNumber: 'Hall-01',
-        building: 'Kumari Block',
-        capacity: 100,
-        type: 'lecture_hall',
-        amenities: [
-          '100-seat Auditorium',
-          'Surround Sound Audio Speakers',
-          'Big Projector Display Wall'
-        ],
+        roomNumber: 'LAB-04',
+        building: 'Computer Labs',
+        capacity: 20,
+        type: 'computer_lab',
+        amenities: ['20 Practical Workstations', 'Exam Lockdown Network', 'AC', 'CCTV Monitoring'],
         isActive: true
       }
     ]);
 
-    const [roomLab01, roomLab02, roomLT01, roomLT02, roomHall01] = rooms;
-
-    // 3. Create Sample Initial Booking
     const now = new Date();
-    const ongoingStart = new Date(now.getTime() - 30 * 60 * 1000);
-    const ongoingEnd = new Date(now.getTime() + 45 * 60 * 1000);
-    const upcomingStart = new Date(now.getTime() + 90 * 60 * 1000);
-    const upcomingEnd = new Date(now.getTime() + 210 * 60 * 1000);
+    const examStart = new Date(now.getTime() - 25 * 60 * 1000);
+    const examEnd = new Date(now.getTime() + 95 * 60 * 1000);
 
-    await Booking.insertMany([
-      {
-        room: roomLab01._id,
-        user: facultySubigyan._id,
-        startTime: ongoingStart,
-        endTime: ongoingEnd,
-        purpose: 'CS5053NI: Cloud Computing and IoT Lab',
-        bookingType: 'Regular Class',
-        status: 'confirmed',
-        checkedIn: true,
-        seatNumber: 'A1',
-        createdAt: new Date(now.getTime() - 45 * 60 * 1000)
-      },
-      {
-        room: roomLT01._id,
-        user: studentAshutosh._id,
-        startTime: upcomingStart,
-        endTime: upcomingEnd,
-        purpose: 'CC5051NI: Databases Collaborative Study',
-        bookingType: 'Study Session',
-        status: 'confirmed',
-        checkedIn: false,
-        seatNumber: 'B4',
-        createdAt: new Date(now.getTime() - 120 * 60 * 1000)
-      }
-    ]);
+    // 3. Seed Sample Exam Candidates following the standardized Excel schema
+    const candidateCount = await ExamCandidate.countDocuments();
+    if (candidateCount === 0) {
+      await ExamCandidate.insertMany([
+        {
+          lmuId: '23049036',
+          fullName: 'Ashutosh Basnet',
+          email: 'np01cp4a230190@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-101',
+          seatNumber: 'S-01',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 20 * 60 * 1000),
+          markedBy: invigilatorUser._id
+        },
+        {
+          lmuId: '24046712',
+          fullName: 'Anmol Poudel',
+          email: 'np01cp4a240270@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-101',
+          seatNumber: 'S-02',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 18 * 60 * 1000),
+          markedBy: invigilatorUser._id
+        },
+        {
+          lmuId: '23049041',
+          fullName: 'Parjun Rai',
+          email: 'p.rai@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-101',
+          seatNumber: 'S-03',
+          attendanceStatus: 'Late',
+          checkedInAt: new Date(now.getTime() - 5 * 60 * 1000),
+          markedBy: invigilatorUser._id
+        },
+        {
+          lmuId: '23049052',
+          fullName: 'Sita Gurung',
+          email: 's.gurung@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-101',
+          seatNumber: 'S-04',
+          attendanceStatus: 'Absent',
+          checkedInAt: null,
+          markedBy: invigilatorUser._id
+        },
+        {
+          lmuId: '23049063',
+          fullName: 'Bikash Thapa',
+          email: 'b.thapa@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-102',
+          seatNumber: 'S-01',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 22 * 60 * 1000),
+          markedBy: invigilatorUser._id
+        },
+        {
+          lmuId: '23049074',
+          fullName: 'Nisha Shrestha',
+          email: 'n.shrestha@islingtoncollege.edu.np',
+          moduleCode: 'CS6P05NI',
+          examRoom: 'AB-102',
+          seatNumber: 'S-02',
+          attendanceStatus: 'Pending',
+          checkedInAt: null
+        },
+        {
+          lmuId: '23049085',
+          fullName: 'Rohan Karki',
+          email: 'r.karki@islingtoncollege.edu.np',
+          moduleCode: 'CS5053NI',
+          examRoom: 'LAB-01',
+          seatNumber: 'PC-01',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 15 * 60 * 1000),
+          markedBy: adminUser._id
+        },
+        {
+          lmuId: '23049096',
+          fullName: 'Prakash Adhikari',
+          email: 'p.adhikari@islingtoncollege.edu.np',
+          moduleCode: 'CS5053NI',
+          examRoom: 'LAB-01',
+          seatNumber: 'PC-02',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 14 * 60 * 1000),
+          markedBy: adminUser._id
+        },
+        {
+          lmuId: '23049107',
+          fullName: 'Kritika Lama',
+          email: 'k.lama@islingtoncollege.edu.np',
+          moduleCode: 'CS5053NI',
+          examRoom: 'LAB-02',
+          seatNumber: 'PC-01',
+          attendanceStatus: 'Pending',
+          checkedInAt: null
+        },
+        {
+          lmuId: '23049118',
+          fullName: 'Dipesh Maharjan',
+          email: 'd.maharjan@islingtoncollege.edu.np',
+          moduleCode: 'CC5051NI',
+          examRoom: 'LAB-03',
+          seatNumber: 'PC-01',
+          attendanceStatus: 'Present',
+          checkedInAt: new Date(now.getTime() - 10 * 60 * 1000),
+          markedBy: invigilatorUser._id
+        }
+      ]);
+    }
 
-    console.log('[AutoSeed]: ✅ Initial London Met data seeded successfully!');
+    // 4. Create active exam session bookings for AB-101 and LAB-01 so live session timers work seamlessly
+    const roomAB101 = rooms.find((r) => r.roomNumber === 'AB-101');
+    const roomLAB01 = rooms.find((r) => r.roomNumber === 'LAB-01');
+
+    if (roomAB101 && roomLAB01) {
+      await Booking.insertMany([
+        {
+          room: roomAB101._id,
+          user: invigilatorUser._id,
+          startTime: examStart,
+          endTime: examEnd,
+          purpose: 'CS6P05NI Written Examination — Morning Session',
+          bookingType: 'Regular Class',
+          status: 'confirmed',
+          checkedIn: true,
+          seatNumber: 'S-01,S-02,S-03',
+          selectedSeats: ['S-01', 'S-02', 'S-03'],
+          createdAt: new Date(now.getTime() - 40 * 60 * 1000)
+        },
+        {
+          room: roomLAB01._id,
+          user: adminUser._id,
+          startTime: examStart,
+          endTime: examEnd,
+          purpose: 'CS5053NI Practical Lab Examination',
+          bookingType: 'Regular Class',
+          status: 'confirmed',
+          checkedIn: true,
+          seatNumber: 'PC-01,PC-02',
+          selectedSeats: ['PC-01', 'PC-02'],
+          createdAt: new Date(now.getTime() - 35 * 60 * 1000)
+        }
+      ]);
+    }
+
+    console.log('[AutoSeed]: ✅ Initial KronoRoom Examination data seeded (10 rooms, 260 seats)!');
   } catch (err) {
     console.error('[AutoSeed Error]:', err.message);
   }

@@ -13,6 +13,7 @@ import { startAutoReleaseCron } from './cron/autoRelease.js';
 import authRoutes from './routes/authRoutes.js';
 import roomRoutes from './routes/roomRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
+import examRoutes from './routes/examRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 // Load environment variables
@@ -51,7 +52,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',
-    system: 'KronoRoom — Smart Classroom & Lab Booking System (London Met)',
+    system: 'KronoRoom — Examination Attendance & Monitoring System (Student Services)',
     timestamp: new Date().toISOString()
   });
 });
@@ -60,6 +61,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/exams', examRoutes);
 
 // Check-in Grace Period (15 Minutes) Auto-Release Cron (disabled for now)
 // startAutoReleaseCron();

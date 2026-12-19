@@ -32,10 +32,9 @@ export const FilterBar = ({
   };
 
   const categories = [
-    { id: 'all', label: 'All Facilities' },
-    { id: 'computer_lab', label: 'Computer Labs' },
-    { id: 'lecture_hall', label: 'Lecture Halls' },
-    { id: 'seminar_room', label: 'Seminar Rooms' }
+    { id: 'all', label: 'All Venues (10)' },
+    { id: 'written_exam_hall', label: 'Alumni Block (6 Halls)' },
+    { id: 'computer_lab', label: 'Computer Labs (4 Labs)' }
   ];
 
   return (
@@ -93,7 +92,7 @@ export const FilterBar = ({
             onChange={(e) => setSelectedBuilding(e.target.value)}
             className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           >
-            <option value="all">All Blocks (Skill, London, Kumari)</option>
+            <option value="all">All Blocks (Alumni Block &amp; Computer Labs)</option>
             {buildings.map((b, i) => (
               <option key={i} value={b}>
                 {b}

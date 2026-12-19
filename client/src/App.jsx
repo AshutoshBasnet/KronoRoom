@@ -12,6 +12,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import MyBookings from './pages/MyBookings';
 import AdminDashboard from './pages/AdminDashboard';
+import ExamMonitoring from './pages/ExamMonitoring';
 
 export function App() {
   return (
@@ -51,6 +52,16 @@ export function App() {
               <Route path="/login/faculty" element={<FacultyLogin />} />
               <Route path="/register" element={<Register />} />
               <Route path="/dashboard" element={<Dashboard />} />
+
+              {/* Protected Examination Attendance & Monitoring (RBAC) */}
+              <Route
+                path="/exams"
+                element={
+                  <ProtectedRoute allowedRoles={['admin', 'teacher', 'student']}>
+                    <ExamMonitoring />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Protected User Schedule */}
               <Route

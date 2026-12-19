@@ -21,7 +21,7 @@ const roomSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['lecture_hall', 'computer_lab', 'seminar_room'],
+      enum: ['written_exam_hall', 'computer_lab', 'lecture_hall', 'seminar_room'],
       required: [true, 'Room type is required']
     },
     amenities: {

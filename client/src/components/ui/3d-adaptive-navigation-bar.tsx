@@ -32,10 +32,16 @@ const navItems: NavItem[] = [
     icon: <Clock className="w-4 h-4 text-blue-500" />,
   },
   {
-    label: "Live Rooms",
+    label: "Live Venues",
     id: "live-rooms",
     path: "/dashboard",
     icon: <LayoutDashboard className="w-4 h-4" />,
+  },
+  {
+    label: "Exam Attendance",
+    id: "exam-attendance",
+    path: "/exams",
+    icon: <Calendar className="w-4 h-4" />,
   },
   {
     label: "Student Portal",

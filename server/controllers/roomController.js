@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Room from '../models/Room.js';
 import Booking from '../models/Booking.js';
+import ExamCandidate from '../models/ExamCandidate.js';
 import { emitEvent } from '../socket.js';
 
 // @desc    Get all active rooms with optional query filters
@@ -106,12 +107,26 @@ export const getLiveStatus = async (req, res, next) => {
           }
         });
 
+        // Fetch exam candidates assigned to this venue
+        const roomCandidates = await ExamCandidate.find({ examRoom: room.roomNumber });
+        const presentCandidates = roomCandidates.filter(
+          (c) => c.attendanceStatus === 'Present' || c.attendanceStatus === 'Late'
+        );
+        const absentCount = roomCandidates.filter((c) => c.attendanceStatus === 'Absent').length;
+        const pendingCount = roomCandidates.filter((c) => c.attendanceStatus === 'Pending').length;
+        const lateCount = roomCandidates.filter((c) => c.attendanceStatus === 'Late').length;
+
+        // Add present/late exam candidate seats into occupiedSeatsSet
+        presentCandidates.forEach((c) => {
+          if (c.seatNumber) occupiedSeatsSet.add(c.seatNumber);
+        });
+
         const occupiedSeats = Array.from(occupiedSeatsSet);
         const reservedSeats = Array.from(reservedSeatsSet);
 
         let occupancyData = {
           room,
-          isOccupied: activeBookings.length > 0,
+          isOccupied: activeBookings.length > 0 || presentCandidates.length > 0,
           isFullRoomOccupied,
           occupiedSeats,
           reservedSeats,
@@ -119,6 +134,13 @@ export const getLiveStatus = async (req, res, next) => {
           availableSeatsCount: isFullRoomOccupied
             ? 0
             : Math.max(0, room.capacity - occupiedSeats.length),
+          examAttendance: {
+            assigned: roomCandidates.length,
+            present: roomCandidates.filter((c) => c.attendanceStatus === 'Present').length,
+            late: lateCount,
+            absent: absentCount,
+            pending: pendingCount
+          },
           currentBooking: null,
           nextBooking: null
         };

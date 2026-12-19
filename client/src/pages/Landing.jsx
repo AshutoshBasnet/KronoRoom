@@ -67,18 +67,17 @@ export const Landing = () => {
         {/* University Pill Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-medium shadow-sm">
           <GraduationCap className="w-4 h-4 text-blue-400" />
-          <span>London Metropolitan University • KronoRoom Portal</span>
+          <span>Student Services &bull; KronoRoom Examination Portal</span>
         </div>
 
         {/* Confident, Professional Headline */}
         <div className="max-w-4xl mx-auto space-y-4">
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white font-heading leading-tight">
-            Classroom & Computer Lab <br className="hidden sm:inline" />
-            <span className="text-blue-500">Live Occupancy & Scheduling</span>
+            Examination Attendance &amp; <br className="hidden sm:inline" />
+            <span className="text-blue-500">Live Venue Monitoring</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Real-time room availability across Skill Block, London Block, and Kumari Block.
-            Eliminate booking conflicts with seamless scheduling and live occupancy tracking.
+            Real-time exam attendance tracking across 10 venues (6 Alumni Block halls &times; 30 seats + 4 Computer Practical Labs &times; 20 seats = 260 seats) with standardized Excel imports and RBAC control.
           </p>
         </div>
 
@@ -88,15 +87,15 @@ export const Landing = () => {
             to="/dashboard"
             className="krono-btn krono-btn-primary px-7 py-3.5 text-sm font-semibold rounded-xl flex items-center gap-2"
           >
-            <span>Explore Live Rooms</span>
+            <span>Explore Exam Venues</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
 
           <Link
-            to="/login/student"
+            to="/exams"
             className="krono-btn krono-btn-ghost px-7 py-3.5 text-sm font-semibold rounded-xl text-slate-200 hover:text-white"
           >
-            <span>Sign In to Portal</span>
+            <span>Exam Attendance Console</span>
           </Link>
         </div>
 

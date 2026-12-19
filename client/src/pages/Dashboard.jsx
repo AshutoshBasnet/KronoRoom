@@ -85,7 +85,11 @@ export const Dashboard = () => {
     };
 
     const handleRoomModified = () => {
-      fetchLiveStatus('Campus facility database updated.');
+      fetchLiveStatus('Examination venue database updated.');
+    };
+
+    const handleExamUpdated = () => {
+      fetchLiveStatus('Examination attendance roster updated live.');
     };
 
     socket.on('booking:created', handleBookingCreated);
@@ -95,6 +99,8 @@ export const Dashboard = () => {
     socket.on('room:created', handleRoomModified);
     socket.on('room:updated', handleRoomModified);
     socket.on('room:deleted', handleRoomModified);
+    socket.on('exam:updated', handleExamUpdated);
+    socket.on('exam:attendanceUpdated', handleExamUpdated);
 
     return () => {
       socket.off('booking:created', handleBookingCreated);
@@ -104,6 +110,8 @@ export const Dashboard = () => {
       socket.off('room:created', handleRoomModified);
       socket.off('room:updated', handleRoomModified);
       socket.off('room:deleted', handleRoomModified);
+      socket.off('exam:updated', handleExamUpdated);
+      socket.off('exam:attendanceUpdated', handleExamUpdated);
     };
   }, [fetchLiveStatus]);
 
@@ -151,17 +159,17 @@ export const Dashboard = () => {
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Campus Live Readings
+              Exam Venue Live Monitoring
             </h1>
             <div className="hidden sm:flex items-center gap-2 bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded-full shadow-sm">
               <div className="w-2 h-2 rounded-full bg-[#10b981] pulse-dot" />
               <span className="font-mono text-[11px] text-emerald-400 uppercase tracking-wider font-bold">
-                Live Socket Telemetry Active
+                Live Status
               </span>
             </div>
           </div>
           <p className="text-xs text-slate-300">
-            Real-time classroom & laboratory occupancy across London Met campus with interactive seat telemetry.
+            Real-time examination hall &amp; practical lab monitoring across 10 venues (6 Alumni Block &times; 30 seats + 4 Computer Labs &times; 20 seats = 260 seats).
           </p>
         </div>
 
