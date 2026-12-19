@@ -214,7 +214,7 @@ export const SeatMap = ({
         </div>
         <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-xs font-mono font-bold text-slate-300 tracking-widest shadow-sm uppercase">
           <Monitor className="w-3.5 h-3.5 text-blue-400" />
-          <span>Screen</span>
+          <span>Board</span>
         </div>
       </div>
 
