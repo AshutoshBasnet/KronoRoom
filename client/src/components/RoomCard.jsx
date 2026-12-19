@@ -1,28 +1,30 @@
 import React, { useState } from 'react';
-import {
-  MapPin,
-  Users,
-  Monitor,
-  Presentation,
-  BookOpen,
-  CalendarPlus,
-  UserCheck,
-  Armchair,
-  Sparkles,
-  XCircle
-} from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import LiveOccupancyBadge from './LiveOccupancyBadge';
 import TimeElapsedBadge from './TimeElapsedBadge';
 
+export const formatRoomType = (type) => {
+  switch (type) {
+    case 'written_exam_hall':
+      return 'Written Exam Hall';
+    case 'computer_lab':
+      return 'Computer Practical Lab';
+    case 'lecture_hall':
+      return 'Lecture Hall';
+    case 'seminar_room':
+      return 'Seminar Room';
+    default:
+      return String(type || 'Venue').replace(/_/g, ' ');
+  }
+};
+
 export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCancelled }) => {
   const { user } = useAuth();
   const [isCancelling, setIsCancelling] = useState(false);
-  const { room, isOccupied, currentBooking, nextBooking } = roomData;
+  const { room, isOccupied, currentBooking, nextBooking, examAttendance } = roomData;
 
   const isMyActiveBooking =
-    isOccupied &&
     currentBooking &&
     user &&
     (String(currentBooking.user?._id) === String(user._id) || user.role === 'admin');
@@ -30,7 +32,7 @@ export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCan
   const handleCancelMySession = async () => {
     if (
       !window.confirm(
-        `Are you sure you want to end your active session in Room ${room.roomNumber}? This will immediately release the room for other students and faculty.`
+        `End the active session in ${room.roomNumber}? This immediately releases the venue.`
       )
     ) {
       return;
@@ -42,113 +44,102 @@ export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCan
         onSessionCancelled(room.roomNumber);
       }
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to cancel session.');
+      alert(error.response?.data?.message || 'Failed to end session.');
     } finally {
       setIsCancelling(false);
     }
   };
 
-  const getTypeIcon = (type) => {
-    switch (type) {
-      case 'computer_lab':
-        return <Monitor className="w-3.5 h-3.5 text-blue-400" />;
-      case 'lecture_hall':
-        return <Presentation className="w-3.5 h-3.5 text-indigo-400" />;
-      default:
-        return <BookOpen className="w-3.5 h-3.5 text-emerald-400" />;
-    }
-  };
-
-  const formatRoomType = (type) => {
-    switch (type) {
-      case 'computer_lab':
-        return 'Computer Lab';
-      case 'lecture_hall':
-        return 'Lecture Hall';
-      case 'seminar_room':
-        return 'Seminar Room';
-      default:
-        return type;
-    }
-  };
-
-  // Status-based color coding matching Stitch
-  const statusColor = isOccupied
-    ? { bar: 'bg-[#f43f5e]', border: 'hover:border-rose-500/40', glow: 'shadow-rose-500/10' }
-    : nextBooking
-    ? { bar: 'bg-[#f59e0b]', border: 'hover:border-amber-500/40', glow: 'shadow-amber-500/10' }
-    : { bar: 'bg-[#10b981]', border: 'hover:border-emerald-500/40', glow: 'shadow-emerald-500/10' };
+  const assigned = examAttendance?.assigned || 0;
+  const present = examAttendance?.present || 0;
+  const late = examAttendance?.late || 0;
+  const absent = examAttendance?.absent || 0;
+  const pending = examAttendance?.pending || 0;
+  const checkedIn = present + late;
+  const fillPct = room.capacity > 0 ? Math.min(100, Math.round((checkedIn / room.capacity) * 100)) : 0;
 
   return (
-    <div
-      className={`krono-card-hover rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group border border-slate-800/90 bg-slate-900/80 backdrop-blur-md shadow-sm transition-all duration-300 ${statusColor.border}`}
-    >
-      {/* Left Vertical Status Bar (Stitch Precision Style) */}
-      <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${statusColor.bar}`} />
-
-      <div className="pl-2">
-        {/* Header Section */}
-        <div className="flex items-start justify-between gap-3 mb-3.5">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-xl font-bold font-mono text-white tracking-tight group-hover:text-blue-400 transition-colors">
+    <div className="krono-card-hover rounded-lg p-5 flex flex-col justify-between bg-white">
+      <div className="space-y-4">
+        {/* Top Row: Room Code, Type, Capacity */}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-bold font-mono text-slate-900 tracking-tight">
                 {room.roomNumber}
               </h3>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-[11px] font-medium text-slate-300">
-                {getTypeIcon(room.type)}
+              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700">
                 {formatRoomType(room.type)}
               </span>
             </div>
-            <p className="text-xs text-slate-400 flex items-center gap-1 mt-1 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              {room.building}
-            </p>
+            <p className="text-xs text-slate-500 mt-0.5">{room.building}</p>
           </div>
 
-          {/* Stitch JetBrains Mono Capacity Chip */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80 text-xs font-mono font-semibold text-slate-300 shadow-sm shrink-0">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
-            <span>{room.capacity} Seats</span>
-          </div>
+          <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded">
+            {room.capacity} seats
+          </span>
         </div>
 
-        {/* Live Status Badge */}
-        <div className="mb-3.5">
+        {/* Status Badge */}
+        <div>
           <LiveOccupancyBadge
             isOccupied={isOccupied}
             currentBooking={currentBooking}
             nextBooking={nextBooking}
+            examAttendance={examAttendance}
           />
         </div>
 
-        {/* Current Occupant Details (if occupied) */}
-        {isOccupied && currentBooking && (
-          <div className="mb-3.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 space-y-1.5 text-xs">
-            <div className="flex items-center justify-between text-slate-200">
-              <span className="font-semibold text-rose-200 truncate max-w-[180px]">
+        {/* Exam Roster Summary Box */}
+        <div className="rounded-md bg-slate-50 border border-slate-200 p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-700">Examination Roster</span>
+            <span className="font-mono text-slate-600">
+              {assigned > 0 ? `${assigned} assigned / ${room.capacity}` : 'No candidates assigned'}
+            </span>
+          </div>
+
+          <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+            <div
+              className="h-full bg-[#1E3A8A] transition-all"
+              style={{ width: `${fillPct}%` }}
+            />
+          </div>
+
+          {assigned > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-600">
+              <span className="text-emerald-700 font-medium">Present: {present}</span>
+              {late > 0 && <span className="text-amber-700 font-medium">Late: {late}</span>}
+              {absent > 0 && <span className="text-rose-700 font-medium">Absent: {absent}</span>}
+              {pending > 0 && <span className="text-slate-500">Pending: {pending}</span>}
+            </div>
+          )}
+        </div>
+
+        {/* Active Sitting / Session Details */}
+        {currentBooking && (
+          <div className="p-3 rounded-md bg-rose-50/60 border border-rose-200 space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-slate-900 truncate">
                 {currentBooking.purpose}
               </span>
-              <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-800 shrink-0">
                 {currentBooking.bookingType}
               </span>
             </div>
-            <div className="flex items-center justify-between text-slate-400 text-[11px]">
-              <span className="flex items-center gap-1">
-                <UserCheck className="w-3.5 h-3.5 text-slate-400" />
-                {currentBooking.user?.name} ({currentBooking.user?.role})
-              </span>
-              <TimeElapsedBadge timestamp={currentBooking.createdAt} prefix="Booked" />
+            <div className="flex items-center justify-between text-[11px] text-slate-600">
+              <span>{currentBooking.user?.name}</span>
+              <TimeElapsedBadge timestamp={currentBooking.createdAt} prefix="Started" />
             </div>
           </div>
         )}
 
-        {/* Next Upcoming Booking (if free) */}
-        {!isOccupied && nextBooking && (
-          <div className="mb-3.5 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/70 text-xs text-slate-300 flex items-center justify-between">
-            <span className="truncate max-w-[170px] text-slate-300">
-              Next: <strong className="text-white font-medium">{nextBooking.purpose}</strong>
+        {!currentBooking && nextBooking && (
+          <div className="p-2.5 rounded-md bg-amber-50/60 border border-amber-200 text-xs flex items-center justify-between">
+            <span className="truncate text-slate-700 pr-2">
+              Upcoming: <strong className="font-medium text-slate-900">{nextBooking.purpose}</strong>
             </span>
-            <span className="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+            <span className="font-mono font-semibold text-amber-800 shrink-0">
               {new Date(nextBooking.startTime).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit'
@@ -157,55 +148,41 @@ export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCan
           </div>
         )}
 
-        {/* Amenities Pills */}
-        <div className="flex flex-wrap gap-1.5 mb-5">
-          {room.amenities &&
-            room.amenities.map((amenity, idx) => (
-              <span
-                key={idx}
-                className="px-2 py-0.5 rounded-md bg-slate-800/70 border border-slate-700/60 text-[11px] text-slate-300 font-medium"
-              >
-                {amenity}
-              </span>
-            ))}
-        </div>
+        {/* Equipment List */}
+        {room.amenities?.length > 0 && (
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            {room.amenities.join(' · ')}
+          </p>
+        )}
       </div>
 
-      {/* Action Buttons (Stitch Precision) */}
-      <div className="pt-3.5 border-t border-slate-800/90 pl-2 space-y-2">
+      {/* Actions */}
+      <div className="pt-4 mt-4 border-t border-slate-100 space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={() => onViewSeatsClick(roomData)}
-            className="krono-btn krono-btn-ghost text-xs flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-slate-700/80 hover:border-blue-500/50 hover:bg-slate-800/80 text-slate-300 font-medium transition-all cursor-pointer"
-            title="Inspect seat layout and availability"
+            className="krono-btn krono-btn-ghost text-xs py-2"
           >
-            <Armchair className="w-3.5 h-3.5 text-blue-400" />
-            <span>Seat Detail</span>
+            Seat Map
           </button>
 
           <button
             onClick={() => onBookClick(roomData)}
-            className={`py-2.5 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
-              isOccupied
-                ? 'krono-btn krono-btn-ghost text-slate-200 border-slate-700 hover:bg-slate-800/80'
-                : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/20'
+            className={`krono-btn text-xs py-2 ${
+              currentBooking ? 'krono-btn-ghost' : 'krono-btn-primary'
             }`}
           >
-            <CalendarPlus className="w-3.5 h-3.5" />
-            <span>{isOccupied ? 'Reserve Slot' : 'Book Room'}</span>
+            {currentBooking ? 'Schedule Slot' : 'Schedule Session'}
           </button>
         </div>
 
-        {/* Booker can cancel / end their active session directly from the card */}
         {isMyActiveBooking && (
           <button
             onClick={handleCancelMySession}
             disabled={isCancelling}
-            className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/40 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-rose-600/25"
-            title="Release this room and end your session immediately"
+            className="w-full py-1.5 px-3 rounded-md text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-colors cursor-pointer"
           >
-            <XCircle className="w-3.5 h-3.5" />
-            <span>{isCancelling ? 'Ending Session...' : 'Cancel / End My Session'}</span>
+            {isCancelling ? 'Ending session...' : 'End Active Session'}
           </button>
         )}
       </div>

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Clock } from 'lucide-react';
 import { formatDistanceToNow, isValid } from 'date-fns';
 
 export const TimeElapsedBadge = ({ timestamp, prefix = 'Created', className = '' }) => {
@@ -23,11 +22,10 @@ export const TimeElapsedBadge = ({ timestamp, prefix = 'Created', className = ''
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium ${className}`}
+      className={`text-[11px] text-slate-500 ${className}`}
       title={new Date(timestamp).toLocaleString()}
     >
-      <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-      <span>{elapsedText}</span>
+      {elapsedText}
     </span>
   );
 };

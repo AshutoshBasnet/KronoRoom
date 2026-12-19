@@ -1,45 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Shield,
-  Plus,
-  Edit2,
-  Trash2,
-  Calendar,
-  Users,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Building,
-  RefreshCw,
-  Search,
-  Filter,
-  Monitor,
-  Sparkles,
-  X
-} from 'lucide-react';
+import { Plus, RefreshCw, Search, X } from 'lucide-react';
 import { format } from 'date-fns';
 import api from '../utils/api';
 import socket from '../utils/socket';
-import TimeElapsedBadge from '../components/TimeElapsedBadge';
+import { formatRoomType } from '../components/RoomCard';
 
 export const AdminDashboard = () => {
   const [rooms, setRooms] = useState([]);
   const [bookings, setBookings] = useState([]);
-  const [stats, setStats] = useState({ total: 0, confirmed: 0, completed: 0, cancelled: 0, checkedIn: 0 });
+  const [stats, setStats] = useState({
+    total: 0,
+    confirmed: 0,
+    completed: 0,
+    cancelled: 0,
+    checkedIn: 0
+  });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Filter state for bookings table
   const [statusFilter, setStatusFilter] = useState('all');
   const [bookingSearch, setBookingSearch] = useState('');
 
-  // Modals
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [roomFormData, setRoomFormData] = useState({
     roomNumber: '',
-    building: 'Skill Block',
-    capacity: 40,
-    type: 'computer_lab',
+    building: 'Alumni Block',
+    capacity: 30,
+    type: 'written_exam_hall',
     amenities: ''
   });
 
@@ -48,7 +35,7 @@ export const AdminDashboard = () => {
 
   const showToast = (msg) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const fetchData = async () => {
@@ -75,7 +62,6 @@ export const AdminDashboard = () => {
 
   useEffect(() => {
     fetchData();
-
     const handleUpdate = () => fetchData();
 
     socket.on('booking:created', handleUpdate);
@@ -97,38 +83,14 @@ export const AdminDashboard = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (isRoomModalOpen) {
-      document.body.classList.add('modal-open');
-      document.body.setAttribute('data-modal-open', 'true');
-      window.dispatchEvent(
-        new CustomEvent('krono:modal-state', { detail: { isOpen: true, type: 'admin-room' } })
-      );
-    } else {
-      document.body.classList.remove('modal-open');
-      document.body.removeAttribute('data-modal-open');
-      window.dispatchEvent(
-        new CustomEvent('krono:modal-state', { detail: { isOpen: false, type: 'admin-room' } })
-      );
-    }
-
-    return () => {
-      document.body.classList.remove('modal-open');
-      document.body.removeAttribute('data-modal-open');
-      window.dispatchEvent(
-        new CustomEvent('krono:modal-state', { detail: { isOpen: false, type: 'admin-room' } })
-      );
-    };
-  }, [isRoomModalOpen]);
-
   const openCreateRoomModal = () => {
     setEditingRoom(null);
     setRoomFormData({
       roomNumber: '',
-      building: 'Tower Building',
-      capacity: 40,
-      type: 'computer_lab',
-      amenities: 'Projector, Gigabit LAN, Whiteboard'
+      building: 'Alumni Block',
+      capacity: 30,
+      type: 'written_exam_hall',
+      amenities: '30 Exam Desks, CCTV Monitoring, Digital Wall Clock, AC'
     });
     setIsRoomModalOpen(true);
   };
@@ -153,54 +115,50 @@ export const AdminDashboard = () => {
       if (editingRoom) {
         const { data } = await api.put(`/rooms/${editingRoom._id}`, roomFormData);
         if (data.success) {
-          showToast(`Room ${data.room.roomNumber} updated successfully!`);
+          showToast(`Venue ${data.room.roomNumber} updated.`);
           setIsRoomModalOpen(false);
           fetchData();
         }
       } else {
         const { data } = await api.post('/rooms', roomFormData);
         if (data.success) {
-          showToast(`Room ${data.room.roomNumber} created successfully!`);
+          showToast(`Venue ${data.room.roomNumber} created.`);
           setIsRoomModalOpen(false);
           fetchData();
         }
       }
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to save room details.');
+      alert(error.response?.data?.message || 'Failed to save venue details.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDeleteRoom = async (roomId, roomNumber) => {
-    if (!window.confirm(`Are you sure you want to deactivate Room ${roomNumber}? It will be hidden from new bookings.`)) {
-      return;
-    }
+    if (!window.confirm(`Deactivate venue ${roomNumber}?`)) return;
 
     try {
       const { data } = await api.delete(`/rooms/${roomId}`);
       if (data.success) {
-        showToast(`Room ${roomNumber} deactivated.`);
+        showToast(`Venue ${roomNumber} deactivated.`);
         fetchData();
       }
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to deactivate room.');
+      alert(error.response?.data?.message || 'Failed to deactivate venue.');
     }
   };
 
   const handleAdminCancelBooking = async (bookingId, roomNumber) => {
-    if (!window.confirm(`Cancel booking for Room ${roomNumber}? This administrative override cannot be undone.`)) {
-      return;
-    }
+    if (!window.confirm(`Release scheduled session for ${roomNumber}?`)) return;
 
     try {
       const { data } = await api.patch(`/bookings/${bookingId}/cancel`);
       if (data.success) {
-        showToast(`Booking cancelled via admin override.`);
+        showToast('Session released.');
         fetchData();
       }
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to cancel booking.');
+      alert(error.response?.data?.message || 'Failed to release session.');
     }
   };
 
@@ -208,7 +166,8 @@ export const AdminDashboard = () => {
     if (statusFilter !== 'all' && b.status !== statusFilter) return false;
     if (bookingSearch.trim()) {
       const q = bookingSearch.toLowerCase().trim();
-      const matchUser = b.user?.name?.toLowerCase().includes(q) || b.user?.email?.toLowerCase().includes(q);
+      const matchUser =
+        b.user?.name?.toLowerCase().includes(q) || b.user?.email?.toLowerCase().includes(q);
       const matchRoom = b.room?.roomNumber?.toLowerCase().includes(q);
       const matchPurpose = b.purpose?.toLowerCase().includes(q);
       if (!matchUser && !matchRoom && !matchPurpose) return false;
@@ -225,215 +184,158 @@ export const AdminDashboard = () => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-100 px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 max-w-7xl mx-auto space-y-8">
-      {/* Toast Alert */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 shadow-2xl flex items-center gap-3 animate-bounce">
-          <Shield className="w-5 h-5 text-blue-400 shrink-0" />
-          <span className="text-xs font-semibold">{toastMessage}</span>
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md bg-slate-900 text-white text-xs font-medium shadow-lg flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header matching Stitch Admin Console */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Admin Management Console
-            </h1>
-            <div className="hidden sm:flex items-center gap-2 bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded-full shadow-sm">
-              <div className="w-2 h-2 rounded-full bg-[#10b981] pulse-dot" />
-              <span className="font-mono text-[11px] text-emerald-400 uppercase tracking-wider font-bold">
-                All Systems Operational
-              </span>
-            </div>
-          </div>
-          <p className="text-xs text-slate-300">
-            London Metropolitan University Estates & IT • Central Campus Hub
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Venue &amp; Session Administration
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Student Services administrative configuration for examination rooms and scheduled sittings.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchData}
-            className="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition-all shadow-sm cursor-pointer"
-            title="Refresh Data"
-          >
-            <RefreshCw className="w-4 h-4" />
+        <div className="flex items-center gap-2">
+          <button onClick={fetchData} className="krono-btn krono-btn-ghost text-xs">
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
           </button>
-          <button
-            onClick={openCreateRoomModal}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Register New Campus Room</span>
+          <button onClick={openCreateRoomModal} className="krono-btn krono-btn-primary text-xs">
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Venue</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Metric Grid (Stitch Institutional Precision) */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 */}
-        <div className="bg-slate-900/80 backdrop-blur-md p-5 border border-slate-800/90 rounded-2xl flex items-center space-x-4 relative overflow-hidden group shadow-sm">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-600 group-hover:w-2 transition-all" />
-          <div className="p-3 bg-blue-600/15 rounded-xl text-blue-400 border border-blue-500/20">
-            <Building className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-              Active Campus Facilities
-            </p>
-            <p className="text-xl font-bold font-mono text-white mt-0.5">
-              {rooms.length} Rooms Online
-            </p>
+      {/* Summary Ledger */}
+      <div className="krono-card rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Active Venues</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">{rooms.length}</div>
+        </div>
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Total Seat Capacity</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {totalCapacity}
           </div>
         </div>
-
-        {/* Metric 2 */}
-        <div className="bg-slate-900/80 backdrop-blur-md p-5 border border-slate-800/90 rounded-2xl flex items-center space-x-4 relative overflow-hidden group shadow-sm">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-600 group-hover:w-2 transition-all" />
-          <div className="p-3 bg-blue-600/15 rounded-xl text-blue-400 border border-blue-500/20">
-            <Monitor className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-              Total Capacity
-            </p>
-            <p className="text-xl font-bold font-mono text-white mt-0.5">
-              {totalCapacity} Workstations
-            </p>
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Sessions In Progress</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {liveInSessionCount}
           </div>
         </div>
-
-        {/* Metric 3 */}
-        <div className="bg-slate-900/80 backdrop-blur-md p-5 border border-slate-800/90 rounded-2xl flex items-center space-x-4 relative overflow-hidden group shadow-sm">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500 group-hover:w-2 transition-all" />
-          <div className="p-3 bg-amber-500/15 rounded-xl text-amber-400 border border-amber-500/20">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-              Live Occupancy
-            </p>
-            <p className="text-xl font-bold font-mono text-white mt-0.5">
-              {liveInSessionCount || stats.checkedIn || stats.confirmed || 0} In-Session
-            </p>
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Recorded Sessions</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {stats.total || bookings.length}
           </div>
         </div>
+      </div>
 
-        {/* Metric 4 */}
-        <div className="bg-slate-900/80 backdrop-blur-md p-5 border border-slate-800/90 rounded-2xl flex items-center space-x-4 relative overflow-hidden group shadow-sm">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#10b981] group-hover:w-2 transition-all" />
-          <div className="p-3 bg-emerald-500/15 rounded-xl text-emerald-400 border border-emerald-500/20">
-            <Shield className="w-6 h-6" />
-          </div>
+      {/* Venue Inventory Table */}
+      <section className="krono-card rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
           <div>
-            <p className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-              Real-Time Sync
-            </p>
-            <p className="text-xl font-bold font-mono text-emerald-400 mt-0.5">
-              100% Telemetry
+            <h2 className="text-sm font-semibold text-slate-900">Examination Venue Inventory</h2>
+            <p className="text-xs text-slate-500">
+              Configured written halls and computer practical laboratories
             </p>
           </div>
-        </div>
-      </section>
-
-      {/* Room Inventory Management Section (Stitch Precision) */}
-      <section className="bg-slate-900/80 backdrop-blur-md border border-slate-800/90 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-5 border-b border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">
-              Room Inventory Management
-            </h2>
-            <p className="text-xs text-slate-400">
-              Active physical classroom and lab resources across university blocks
-            </p>
-          </div>
-          <span className="font-mono text-xs text-slate-400 font-semibold px-3 py-1 rounded-full bg-slate-800 border border-slate-700">
-            {rooms.length} Registered Rooms
-          </span>
+          <span className="font-mono text-xs text-slate-600">{rooms.length} rooms</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-950/80 font-mono text-[11px] text-slate-400 uppercase tracking-wider border-b border-slate-800">
-                <th className="py-3 px-5 font-bold">Room Name</th>
-                <th className="py-3 px-4 font-bold">Building</th>
-                <th className="py-3 px-4 font-bold">Capacity</th>
-                <th className="py-3 px-4 font-bold">Type</th>
-                <th className="py-3 px-4 font-bold">Amenities</th>
-                <th className="py-3 px-5 font-bold text-right">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-5 font-semibold">Room</th>
+                <th className="py-2.5 px-4 font-semibold">Block</th>
+                <th className="py-2.5 px-4 font-semibold">Capacity</th>
+                <th className="py-2.5 px-4 font-semibold">Format</th>
+                <th className="py-2.5 px-4 font-semibold">Equipment</th>
+                <th className="py-2.5 px-5 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-xs text-slate-200">
-              {rooms.map((r) => (
-                <tr key={r._id} className="hover:bg-slate-800/40 transition-colors group">
-                  <td className="py-3.5 px-5 font-mono font-bold text-white text-sm">
-                    {r.roomNumber}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 font-medium">{r.building}</td>
-                  <td className="py-3.5 px-4 font-mono font-semibold text-slate-300">
-                    {r.capacity} Seats
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-600/15 text-blue-300 border border-blue-500/30 capitalize">
-                      {r.type?.replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-400 max-w-xs truncate">
-                    {r.amenities?.join(', ') || 'Standard Academic Equipment'}
-                  </td>
-                  <td className="py-3.5 px-5 text-right space-x-2">
-                    <button
-                      onClick={() => openEditRoomModal(r)}
-                      className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer hover:underline"
-                    >
-                      Edit
-                    </button>
-                    <span className="text-slate-600">|</span>
-                    <button
-                      onClick={() => handleDeleteRoom(r._id, r.roomNumber)}
-                      className="text-rose-400 hover:text-rose-300 font-semibold cursor-pointer hover:underline"
-                    >
-                      Deactivate
-                    </button>
+            <tbody className="divide-y divide-slate-200 text-xs bg-white">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                    Loading venues...
                   </td>
                 </tr>
-              ))}
+              ) : (
+                rooms.map((r) => (
+                  <tr key={r._id} className="hover:bg-slate-50/80">
+                    <td className="py-3 px-5 font-mono font-semibold text-slate-900">
+                      {r.roomNumber}
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">{r.building}</td>
+                    <td className="py-3 px-4 font-mono text-slate-700">{r.capacity} seats</td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700">
+                        {formatRoomType(r.type)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
+                      {r.amenities?.join(', ') || 'Standard Equipment'}
+                    </td>
+                    <td className="py-3 px-5 text-right space-x-3">
+                      <button
+                        onClick={() => openEditRoomModal(r)}
+                        className="text-[#1E3A8A] hover:underline font-medium cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteRoom(r._id, r.roomNumber)}
+                        className="text-rose-700 hover:underline font-medium cursor-pointer"
+                      >
+                        Deactivate
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* Campus-Wide Bookings Audit Section (Stitch Precision) */}
-      <section className="bg-slate-900/80 backdrop-blur-md border border-slate-800/90 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-5 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Sessions Audit Log */}
+      <section className="krono-card rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">
-              Campus-Wide Bookings Audit
-            </h2>
-            <p className="text-xs text-slate-400">
-              Live audit trail of reservations, active occupancies, and check-in verifications
+            <h2 className="text-sm font-semibold text-slate-900">Scheduled Sittings Audit</h2>
+            <p className="text-xs text-slate-500">
+              Active and historical venue reservations across blocks
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={bookingSearch}
                 onChange={(e) => setBookingSearch(e.target.value)}
-                placeholder="Search user, room, purpose..."
-                className="bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                placeholder="Filter by user, room, module..."
+                className="bg-white border border-slate-300 rounded-md pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700"
               />
             </div>
 
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-blue-700"
             >
               <option value="all">All Statuses</option>
               <option value="confirmed">Confirmed</option>
@@ -443,144 +345,122 @@ export const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Bookings Audit Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-950/80 font-mono text-[11px] text-slate-400 uppercase tracking-wider border-b border-slate-800">
-                <th className="py-3 px-5 font-bold">Booking ID</th>
-                <th className="py-3 px-4 font-bold">Room & Seat</th>
-                <th className="py-3 px-4 font-bold">Booked By</th>
-                <th className="py-3 px-4 font-bold">Schedule / Purpose</th>
-                <th className="py-3 px-4 font-bold">Status</th>
-                <th className="py-3 px-5 font-bold text-right">Administrative Override</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-5 font-semibold">Ref</th>
+                <th className="py-2.5 px-4 font-semibold">Venue &amp; Seats</th>
+                <th className="py-2.5 px-4 font-semibold">Staff / Student</th>
+                <th className="py-2.5 px-4 font-semibold">Session</th>
+                <th className="py-2.5 px-4 font-semibold">Status</th>
+                <th className="py-2.5 px-5 font-semibold text-right">Override</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-xs text-slate-200">
-              {filteredBookings.map((b) => {
-                const isCurrentSession =
-                  b.status === 'confirmed' &&
-                  new Date(b.startTime) <= new Date() &&
-                  new Date(b.endTime) >= new Date();
+            <tbody className="divide-y divide-slate-200 text-xs bg-white">
+              {filteredBookings.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                    No scheduled sessions found.
+                  </td>
+                </tr>
+              ) : (
+                filteredBookings.map((b) => {
+                  const isCurrentSession =
+                    b.status === 'confirmed' &&
+                    new Date(b.startTime) <= new Date() &&
+                    new Date(b.endTime) >= new Date();
 
-                return (
-                  <tr key={b._id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-5 font-mono text-slate-400 text-xs">
-                      #BK-{b._id.slice(-4).toUpperCase()}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono font-bold text-white">
-                      <div className="flex items-center gap-1.5">
-                        <span>{b.room?.roomNumber || '—'}</span>
-                        {(b.selectedSeats?.length > 0 || b.seatNumber) && (
-                          <>
-                            <span className="text-slate-600">—</span>
-                            <span className="text-blue-400 font-bold">
-                              {b.selectedSeats?.length > 1
-                                ? `Seats: ${b.selectedSeats.join(', ')}`
-                                : `Seat #${b.seatNumber || b.selectedSeats?.[0]}`}
+                  return (
+                    <tr key={b._id} className="hover:bg-slate-50/80">
+                      <td className="py-3 px-5 font-mono text-slate-500">
+                        #{b._id.slice(-4).toUpperCase()}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-mono font-semibold text-slate-900">
+                          {b.room?.roomNumber || '—'}
+                          {(b.selectedSeats?.length > 0 || b.seatNumber) && (
+                            <span className="text-[#1E3A8A] ml-1.5 font-normal">
+                              ({b.selectedSeats?.length > 0 ? b.selectedSeats.join(', ') : b.seatNumber})
                             </span>
-                          </>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500">{b.room?.building}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900">{b.user?.name}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">
+                          {b.user?.idCardNumber || b.user?.role}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="font-medium text-slate-900 truncate">{b.purpose}</div>
+                        <div className="font-mono text-[11px] text-slate-500">
+                          {format(new Date(b.startTime), 'dd MMM')} &middot;{' '}
+                          {format(new Date(b.startTime), 'HH:mm')}–{format(new Date(b.endTime), 'HH:mm')}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {isCurrentSession ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium">
+                            In Progress
+                          </span>
+                        ) : (
+                          <span
+                            className={`px-2 py-0.5 rounded border text-[11px] font-medium capitalize ${
+                              b.status === 'confirmed'
+                                ? 'bg-slate-100 border-slate-200 text-slate-700'
+                                : 'bg-rose-50 border-rose-200 text-rose-800'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
                         )}
-                      </div>
-                      <span className="block font-sans text-[10px] font-normal text-slate-400 mt-0.5">
-                        {b.room?.building}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span className="font-semibold text-white block">{b.user?.name}</span>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          ID: {b.user?.idCardNumber || 'N/A'}
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase tracking-wider ${
-                            b.user?.role === 'faculty' || b.user?.role === 'admin'
-                              ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
-                              : 'bg-slate-800 text-slate-300 border border-slate-700'
-                          }`}
-                        >
-                          {b.user?.role || 'STUDENT'}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <span className="font-medium text-slate-100 block truncate">
-                        {b.purpose}
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-400 block mt-0.5">
-                        {format(new Date(b.startTime), 'dd MMM')} •{' '}
-                        {format(new Date(b.startTime), 'HH:mm')} –{' '}
-                        {format(new Date(b.endTime), 'HH:mm')}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      {isCurrentSession ? (
-                        <span className="px-2.5 py-1 bg-blue-600 text-white rounded-full text-[10px] font-bold tracking-wider flex items-center w-max gap-1.5 shadow-sm">
-                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                          <span>In-Session</span>
-                        </span>
-                      ) : (
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            b.status === 'confirmed'
-                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                              : b.status === 'cancelled'
-                              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-                              : 'bg-slate-800 text-slate-300 border border-slate-700'
-                          }`}
-                        >
-                          {b.status}
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-5 text-right">
-                      {b.status === 'confirmed' && (
-                        <button
-                          onClick={() => handleAdminCancelBooking(b._id, b.room?.roomNumber)}
-                          className="px-3 py-1.5 border border-rose-500/40 hover:bg-rose-500/20 text-rose-300 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm"
-                        >
-                          Release Seat
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                      <td className="py-3 px-5 text-right">
+                        {b.status === 'confirmed' && (
+                          <button
+                            onClick={() => handleAdminCancelBooking(b._id, b.room?.roomNumber)}
+                            className="text-rose-700 hover:underline font-medium cursor-pointer"
+                          >
+                            Release
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* Create / Edit Room Modal */}
+      {/* Create / Edit Venue Modal */}
       {isRoomModalOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsRoomModalOpen(false);
           }}
         >
-          <div className="krono-modal max-w-md w-full rounded-2xl p-6 space-y-4 border border-slate-800 bg-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white font-heading">
-                {editingRoom ? `Edit Room ${editingRoom.roomNumber}` : 'Create Campus Room'}
+          <div className="krono-modal max-w-md w-full rounded-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-bold text-slate-900">
+                {editingRoom ? `Edit Venue ${editingRoom.roomNumber}` : 'Add Examination Venue'}
               </h3>
               <button
                 onClick={() => setIsRoomModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleRoomSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-300 font-semibold uppercase mb-1">
-                  Room Number (e.g. T-301)
+                <label className="block text-slate-700 font-medium mb-1">
+                  Room Code (e.g. AB-101)
                 </label>
                 <input
                   type="text"
@@ -588,30 +468,26 @@ export const AdminDashboard = () => {
                   onChange={(e) =>
                     setRoomFormData({ ...roomFormData, roomNumber: e.target.value })
                   }
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-white uppercase font-mono focus:border-blue-500 focus:outline-none"
+                  className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 uppercase font-mono focus:border-blue-700 focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold uppercase mb-1">Building</label>
+                <label className="block text-slate-700 font-medium mb-1">Campus Block</label>
                 <input
                   type="text"
                   value={roomFormData.building}
-                  onChange={(e) =>
-                    setRoomFormData({ ...roomFormData, building: e.target.value })
-                  }
-                  placeholder="Skill Block, London Block, Kumari Block"
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+                  onChange={(e) => setRoomFormData({ ...roomFormData, building: e.target.value })}
+                  placeholder="Alumni Block or Computer Labs"
+                  className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-blue-700 focus:outline-none"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-semibold uppercase mb-1">
-                    Capacity (Seats)
-                  </label>
+                  <label className="block text-slate-700 font-medium mb-1">Capacity</label>
                   <input
                     type="number"
                     min="1"
@@ -619,19 +495,20 @@ export const AdminDashboard = () => {
                     onChange={(e) =>
                       setRoomFormData({ ...roomFormData, capacity: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:border-blue-500 focus:outline-none"
+                    className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 font-mono focus:border-blue-700 focus:outline-none"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-semibold uppercase mb-1">Room Type</label>
+                  <label className="block text-slate-700 font-medium mb-1">Venue Format</label>
                   <select
                     value={roomFormData.type}
                     onChange={(e) => setRoomFormData({ ...roomFormData, type: e.target.value })}
-                    className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+                    className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-blue-700 focus:outline-none"
                   >
-                    <option value="computer_lab">Computer Lab</option>
+                    <option value="written_exam_hall">Written Exam Hall</option>
+                    <option value="computer_lab">Computer Practical Lab</option>
                     <option value="lecture_hall">Lecture Hall</option>
                     <option value="seminar_room">Seminar Room</option>
                   </select>
@@ -639,8 +516,8 @@ export const AdminDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold uppercase mb-1">
-                  Amenities (Comma separated)
+                <label className="block text-slate-700 font-medium mb-1">
+                  Equipment (comma separated)
                 </label>
                 <textarea
                   rows="2"
@@ -648,25 +525,25 @@ export const AdminDashboard = () => {
                   onChange={(e) =>
                     setRoomFormData({ ...roomFormData, amenities: e.target.value })
                   }
-                  placeholder="Dual 4K Projectors, Surround Audio, Wi-Fi 6"
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
-                ></textarea>
+                  placeholder="30 Exam Desks, CCTV Monitoring, Digital Wall Clock, AC"
+                  className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-blue-700 focus:outline-none"
+                />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsRoomModalOpen(false)}
-                  className="krono-btn krono-btn-ghost text-xs cursor-pointer"
+                  className="krono-btn krono-btn-ghost text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="krono-btn krono-btn-primary text-xs shadow-sm cursor-pointer"
+                  className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Saving...' : editingRoom ? 'Save Changes' : 'Create Room'}
+                  {isSubmitting ? 'Saving...' : editingRoom ? 'Save Changes' : 'Add Venue'}
                 </button>
               </div>
             </form>

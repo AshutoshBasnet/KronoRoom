@@ -1,17 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Activity,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Users,
-  RefreshCw,
-  Building,
-  Radio,
-  Layers,
-  Armchair
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import api from '../utils/api';
 import socket from '../utils/socket';
 import { useAuth } from '../context/AuthContext';
@@ -40,16 +29,18 @@ export const Dashboard = () => {
   const [initialSeatForBooking, setInitialSeatForBooking] = useState(null);
   const [selectedRoomForSeatMap, setSelectedRoomForSeatMap] = useState(null);
 
-  // Fetch Live Status Function
-  const fetchLiveStatus = useCallback(async (showToast = null) => {
+  const showNotification = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const fetchLiveStatus = useCallback(async (toastText = null) => {
     try {
       const { data } = await api.get('/rooms/live-status');
       if (data.success) {
         setLiveRoomsData(data.data || []);
         setLastUpdated(new Date());
-        if (showToast) {
-          showNotification(showToast);
-        }
+        if (toastText) showNotification(toastText);
       }
     } catch (error) {
       console.error('Error fetching live room status:', error);
@@ -58,39 +49,19 @@ export const Dashboard = () => {
     }
   }, []);
 
-  const showNotification = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
-
   useEffect(() => {
     fetchLiveStatus();
 
-    const handleBookingCreated = (data) => {
-      fetchLiveStatus(`⚡ New booking made for Room ${data.roomNumber}! Grid updated live.`);
-    };
-
-    const handleBookingCancelled = (data) => {
-      fetchLiveStatus(`Room ${data.roomNumber || ''} booking was cancelled and is now available.`);
-    };
-
-    const handleBookingCheckedIn = (data) => {
-      fetchLiveStatus(`User checked in to Room ${data.roomNumber || ''}. Occupancy confirmed.`);
-    };
-
-    const handleAutoReleased = (data) => {
-      fetchLiveStatus(`⏰ Auto-Release: Room ${data.roomNumber} reclaimed after 15m check-in timeout!`);
-    };
-
-    const handleRoomModified = () => {
-      fetchLiveStatus('Examination venue database updated.');
-    };
-
-    const handleExamUpdated = () => {
-      fetchLiveStatus('Examination attendance roster updated live.');
-    };
+    const handleBookingCreated = (data) =>
+      fetchLiveStatus(`Session scheduled for ${data.roomNumber || 'venue'}.`);
+    const handleBookingCancelled = (data) =>
+      fetchLiveStatus(`${data.roomNumber || 'Venue'} session ended.`);
+    const handleBookingCheckedIn = (data) =>
+      fetchLiveStatus(`Check-in recorded for ${data.roomNumber || 'venue'}.`);
+    const handleAutoReleased = (data) =>
+      fetchLiveStatus(`${data.roomNumber} released after check-in timeout.`);
+    const handleRoomModified = () => fetchLiveStatus('Venue configuration updated.');
+    const handleExamUpdated = () => fetchLiveStatus('Examination attendance updated.');
 
     socket.on('booking:created', handleBookingCreated);
     socket.on('booking:cancelled', handleBookingCancelled);
@@ -140,99 +111,101 @@ export const Dashboard = () => {
   });
 
   const totalRooms = liveRoomsData.length;
-  const occupiedRooms = liveRoomsData.filter((r) => r.isOccupied).length;
-  const availableRooms = totalRooms - occupiedRooms;
+  const activeRooms = liveRoomsData.filter((r) => r.isOccupied).length;
   const totalCapacity = liveRoomsData.reduce((acc, r) => acc + (r.room?.capacity || 0), 0);
+  const totalAssigned = liveRoomsData.reduce(
+    (acc, r) => acc + (r.examAttendance?.assigned || 0),
+    0
+  );
+  const totalCheckedIn = liveRoomsData.reduce(
+    (acc, r) => acc + (r.examAttendance?.present || 0) + (r.examAttendance?.late || 0),
+    0
+  );
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-100 px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 max-w-7xl mx-auto space-y-6">
-      {/* Toast Notification */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Subtle Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 shadow-2xl flex items-center gap-3 animate-bounce">
-          <Radio className="w-5 h-5 text-blue-400 animate-pulse shrink-0" />
-          <span className="text-xs font-semibold">{toastMessage}</span>
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md bg-slate-900 text-white text-xs font-medium shadow-lg flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header matching Stitch Institutional Precision */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               Exam Venue Live Monitoring
             </h1>
-            <div className="hidden sm:flex items-center gap-2 bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded-full shadow-sm">
-              <div className="w-2 h-2 rounded-full bg-[#10b981] pulse-dot" />
-              <span className="font-mono text-[11px] text-emerald-400 uppercase tracking-wider font-bold">
-                Live Status
-              </span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] font-mono font-medium text-emerald-800">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              Live Status
+            </span>
           </div>
-          <p className="text-xs text-slate-300">
-            Real-time examination hall &amp; practical lab monitoring across 10 venues (6 Alumni Block &times; 30 seats + 4 Computer Labs &times; 20 seats = 260 seats).
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Real-time room occupancy and candidate check-in progress across Alumni Block halls and Computer Practical Labs.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="sm:hidden flex items-center gap-2 bg-emerald-950/60 border border-emerald-500/40 px-2.5 py-1 rounded-full shadow-sm">
-            <div className="w-2 h-2 rounded-full bg-[#10b981] pulse-dot" />
-            <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-wider font-bold">
-              Live Active
-            </span>
-          </div>
-          <span className="text-[11px] text-slate-400 font-mono">
-            Synced: {lastUpdated.toLocaleTimeString()}
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs text-slate-500 font-mono">
+            Updated {lastUpdated.toLocaleTimeString()}
           </span>
           <button
-            onClick={() => fetchLiveStatus('Data refreshed manually.')}
-            className="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition-all shadow-sm cursor-pointer"
-            title="Refresh Live Data"
+            onClick={() => fetchLiveStatus('Venue status refreshed.')}
+            className="krono-btn krono-btn-ghost py-1.5 px-2.5 text-xs"
+            title="Refresh venue status"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
           </button>
+          <Link to="/exams" className="krono-btn krono-btn-primary py-1.5 px-3 text-xs">
+            Attendance Roster
+          </Link>
         </div>
       </div>
 
-      {/* KPI Cards (Stitch Institutional Precision) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl p-4 border border-slate-800/90 bg-slate-900/80 backdrop-blur-md shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span className="font-medium">Total Facilities</span>
-            <Building className="w-4 h-4 text-slate-400" />
+      {/* Unified Institutional Metric Ledger */}
+      <div className="krono-card rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Configured Venues</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">{totalRooms}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {buildings.length || 2} Campus Blocks
           </div>
-          <p className="text-2xl font-bold font-mono text-white">{totalRooms}</p>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">3 Campus Buildings</p>
         </div>
 
-        <div className="rounded-2xl p-4 border border-emerald-500/30 bg-slate-900/80 backdrop-blur-md shadow-sm">
-          <div className="flex items-center justify-between text-emerald-400 text-xs mb-1">
-            <span className="font-medium">Available Now</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Total Exam Seats</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {totalCapacity}
           </div>
-          <p className="text-2xl font-bold font-mono text-emerald-400">{availableRooms}</p>
-          <p className="text-[11px] text-emerald-400/80 mt-1 font-mono">Ready for walk-in / booking</p>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            6 &times; 30 desks + 4 &times; 20 PCs
+          </div>
         </div>
 
-        <div className="rounded-2xl p-4 border border-blue-500/30 bg-slate-900/80 backdrop-blur-md shadow-sm">
-          <div className="flex items-center justify-between text-blue-400 text-xs mb-1">
-            <span className="font-medium">In Session</span>
-            <Activity className="w-4 h-4 text-blue-400" />
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Active Venues</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">{activeRooms}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {Math.max(0, totalRooms - activeRooms)} unoccupied right now
           </div>
-          <p className="text-2xl font-bold font-mono text-blue-300">{occupiedRooms}</p>
-          <p className="text-[11px] text-blue-300/80 mt-1 font-mono">Active lectures & labs</p>
         </div>
 
-        <div className="rounded-2xl p-4 border border-slate-800/90 bg-slate-900/80 backdrop-blur-md shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-            <span className="font-medium">Total Workstations</span>
-            <Users className="w-4 h-4 text-slate-400" />
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Candidates Checked In</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {totalCheckedIn}
+            <span className="text-sm font-normal text-slate-400"> / {totalAssigned}</span>
           </div>
-          <p className="text-2xl font-bold font-mono text-slate-200">{totalCapacity}</p>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">Synchronized capacity</p>
+          <div className="text-[11px] text-slate-500 mt-0.5">Present &amp; late across venues</div>
         </div>
       </div>
 
-      {/* Filter Controls */}
+      {/* Filters */}
       <FilterBar
         search={search}
         setSearch={setSearch}
@@ -249,18 +222,16 @@ export const Dashboard = () => {
         filteredCount={filteredRooms.length}
       />
 
-      {/* Rooms Grid */}
+      {/* Venues Grid */}
       {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-4">
-          <div className="w-10 h-10 border-4 border-slate-700 border-t-blue-500 rounded-full animate-spin"></div>
-          <p className="text-xs text-slate-400 font-medium">Aggregating live room statuses...</p>
+        <div className="py-16 text-center text-xs text-slate-500">
+          Loading examination venue status...
         </div>
       ) : filteredRooms.length === 0 ? (
-        <div className="krono-card rounded-2xl p-12 text-center my-6 space-y-3 border border-slate-800 bg-slate-900/70">
-          <AlertCircle className="w-12 h-12 text-slate-500 mx-auto mb-2" />
-          <h3 className="text-lg font-bold text-white font-heading">No matching rooms found</h3>
-          <p className="text-xs text-slate-300 max-w-md mx-auto">
-            Try adjusting your search criteria or resetting filters to see available facilities.
+        <div className="krono-card rounded-lg p-10 text-center space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900">No venues match the active filters</h3>
+          <p className="text-xs text-slate-500">
+            Clear your search query or block selection to display all 10 examination venues.
           </p>
           <button
             onClick={() => {
@@ -270,24 +241,24 @@ export const Dashboard = () => {
               setMinCapacity(0);
               setOnlyAvailable(false);
             }}
-            className="krono-btn krono-btn-primary text-xs mt-2"
+            className="krono-btn krono-btn-ghost text-xs"
           >
-            Reset Filters
+            Clear Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredRooms.map((roomData) => (
             <RoomCard
-              key={roomData.room?._id || Math.random()}
+              key={roomData.room?._id || roomData.room?.roomNumber}
               roomData={roomData}
               onSessionCancelled={(roomNumber) =>
-                fetchLiveStatus(`Room ${roomNumber} session ended and room released!`)
+                fetchLiveStatus(`Session in ${roomNumber} ended.`)
               }
               onViewSeatsClick={(data) => setSelectedRoomForSeatMap(data)}
               onBookClick={(data) => {
                 if (!user) {
-                  window.location.href = '/login/student';
+                  window.location.href = '/login/faculty';
                 } else {
                   setInitialSeatForBooking(null);
                   setSelectedRoomForBooking(data);
@@ -298,14 +269,14 @@ export const Dashboard = () => {
         </div>
       )}
 
-      {/* Cinema Seat Layout Modal */}
+      {/* Architectural Seat Map Modal */}
       <SeatLayoutModal
         isOpen={!!selectedRoomForSeatMap}
         onClose={() => setSelectedRoomForSeatMap(null)}
         roomData={selectedRoomForSeatMap}
         onBookRoom={(data, selectedSeats) => {
           if (!user) {
-            window.location.href = '/login/student';
+            window.location.href = '/login/faculty';
           } else {
             setInitialSeatForBooking(selectedSeats);
             setSelectedRoomForBooking(data);
@@ -313,7 +284,7 @@ export const Dashboard = () => {
         }}
       />
 
-      {/* Booking Modal */}
+      {/* Schedule Session Modal */}
       <BookingModal
         isOpen={!!selectedRoomForBooking}
         onClose={() => {
@@ -328,7 +299,7 @@ export const Dashboard = () => {
         currentBooking={selectedRoomForBooking?.currentBooking || null}
         initialSeat={initialSeatForBooking}
         onBookingSuccess={() => {
-          fetchLiveStatus('Booking submitted and confirmed!');
+          fetchLiveStatus('Examination session scheduled.');
         }}
       />
     </div>

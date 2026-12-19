@@ -1,19 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  FileSpreadsheet,
   Upload,
   Download,
   UserPlus,
   Search,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  AlertCircle,
   Edit2,
   Trash2,
-  Shield,
-  Radio,
-  Building2,
+  AlertCircle,
   X,
   RefreshCw
 } from 'lucide-react';
@@ -35,10 +28,10 @@ const ROOM_OPTIONS = [
 ];
 
 const STATUS_BADGES = {
-  Present: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  Late: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  Absent: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
-  Pending: 'bg-slate-700/50 text-slate-300 border-slate-600/60'
+  Present: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  Late: 'bg-amber-50 text-amber-800 border-amber-200',
+  Absent: 'bg-rose-50 text-rose-800 border-rose-200',
+  Pending: 'bg-slate-100 text-slate-700 border-slate-200'
 };
 
 export const ExamMonitoring = () => {
@@ -78,7 +71,7 @@ export const ExamMonitoring = () => {
 
   const showToast = (message, type = 'info') => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 4500);
+    setTimeout(() => setToast(null), 4000);
   };
 
   const fetchExamData = useCallback(async () => {
@@ -118,7 +111,7 @@ export const ExamMonitoring = () => {
       fetchExamData();
       if (payload?.fullName) {
         showToast(
-          `Live Update: ${payload.fullName} (${payload.examRoom} ${payload.seatNumber}) → ${payload.attendanceStatus}`
+          `${payload.fullName} (${payload.examRoom} ${payload.seatNumber}) marked ${payload.attendanceStatus}`
         );
       }
     };
@@ -142,7 +135,7 @@ export const ExamMonitoring = () => {
       link.click();
       link.remove();
       showToast('Standardized Excel template downloaded.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Failed to download Excel template.', 'error');
     }
   };
@@ -157,8 +150,8 @@ export const ExamMonitoring = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      showToast('Attendance sheet exported to Excel.', 'success');
-    } catch (err) {
+      showToast('Attendance register exported (.xlsx).', 'success');
+    } catch {
       showToast('Failed to export attendance sheet.', 'error');
     }
   };
@@ -276,39 +269,42 @@ export const ExamMonitoring = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-100 px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 max-w-7xl mx-auto space-y-6">
-      {/* Live Toast */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Subtle Toast */}
       {toast && (
         <div
-          className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-2xl flex items-center gap-3 ${
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md text-xs font-medium shadow-lg flex items-center gap-2 ${
             toast.type === 'error'
-              ? 'bg-rose-950/95 border-rose-500/50 text-rose-100'
-              : 'bg-slate-900/95 border-emerald-500/40 text-slate-100'
+              ? 'bg-rose-900 text-white'
+              : 'bg-slate-900 text-white'
           }`}
         >
-          <Radio className="w-4 h-4 text-emerald-400 animate-pulse shrink-0" />
-          <span className="text-xs font-semibold">{toast.message}</span>
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              toast.type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'
+            }`}
+          />
+          <span>{toast.message}</span>
         </div>
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Examination Attendance &amp; Monitoring
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+              Examination Attendance Roster
             </h1>
-            <span className="inline-flex items-center gap-1.5 bg-blue-500/15 border border-blue-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-mono uppercase text-blue-300 font-bold">
-              <Shield className="w-3 h-3" />
+            <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-mono font-medium text-slate-700">
               {user?.role === 'admin'
                 ? 'Student Services'
                 : user?.role === 'teacher'
                 ? 'Invigilator'
-                : 'Student View'}
+                : 'Candidate View'}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Student Services examination control across {venueTotals.totalRooms} venues (6 Alumni Block halls &times; 30 seats + 4 Computer Labs &times; 20 seats = {venueTotals.totalCapacity} total seats).
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Fixed-schema roster management and real-time attendance register across {venueTotals.totalRooms} venues ({venueTotals.totalCapacity} seats).
           </p>
         </div>
 
@@ -317,19 +313,19 @@ export const ExamMonitoring = () => {
             <>
               <button
                 onClick={handleDownloadTemplate}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-blue-500 text-xs font-semibold text-slate-200 flex items-center gap-2 transition"
+                className="krono-btn krono-btn-ghost text-xs"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                Excel Template
+                <Download className="w-3.5 h-3.5" />
+                <span>Template (.xlsx)</span>
               </button>
 
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white flex items-center gap-2 transition disabled:opacity-50"
+                className="krono-btn krono-btn-ghost text-xs disabled:opacity-50"
               >
-                <Upload className="w-4 h-4" />
-                {isUploading ? 'Validating...' : 'Bulk Excel Import'}
+                <Upload className="w-3.5 h-3.5" />
+                <span>{isUploading ? 'Validating...' : 'Import Excel'}</span>
               </button>
               <input
                 ref={fileInputRef}
@@ -341,10 +337,10 @@ export const ExamMonitoring = () => {
 
               <button
                 onClick={openAddModal}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-2 transition"
+                className="krono-btn krono-btn-primary text-xs"
               >
-                <UserPlus className="w-4 h-4" />
-                Add Candidate
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add Candidate</span>
               </button>
             </>
           )}
@@ -352,176 +348,182 @@ export const ExamMonitoring = () => {
           {isInvigilator && (
             <button
               onClick={handleExportAttendance}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-xs font-semibold text-slate-200 flex items-center gap-2 transition"
+              className="krono-btn krono-btn-ghost text-xs"
             >
-              <Download className="w-4 h-4 text-cyan-400" />
-              Export .xlsx
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Register</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
-            <Building2 className="w-3.5 h-3.5 text-blue-400" /> Assigned
+      {/* Unified Attendance Ledger */}
+      <div className="krono-card rounded-lg grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Assigned</div>
+          <div className="text-2xl font-semibold font-mono text-slate-900 mt-1">
+            {summary.total}
+            <span className="text-xs font-normal text-slate-400"> / {venueTotals.totalCapacity}</span>
           </div>
-          <div className="text-2xl font-extrabold text-white mt-1">{summary.total}</div>
-          <div className="text-[11px] text-slate-400">of {venueTotals.totalCapacity} seats</div>
         </div>
 
-        <div className="rounded-2xl bg-slate-900/80 border border-emerald-500/30 p-4">
-          <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Present
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Present</div>
+          <div className="text-2xl font-semibold font-mono text-emerald-700 mt-1">
+            {summary.present}
           </div>
-          <div className="text-2xl font-extrabold text-emerald-300 mt-1">{summary.present}</div>
         </div>
 
-        <div className="rounded-2xl bg-slate-900/80 border border-amber-500/30 p-4">
-          <div className="text-[11px] uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" /> Late
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Late</div>
+          <div className="text-2xl font-semibold font-mono text-amber-700 mt-1">
+            {summary.late}
           </div>
-          <div className="text-2xl font-extrabold text-amber-300 mt-1">{summary.late}</div>
         </div>
 
-        <div className="rounded-2xl bg-slate-900/80 border border-rose-500/30 p-4">
-          <div className="text-[11px] uppercase tracking-wider text-rose-400 font-semibold flex items-center gap-1.5">
-            <XCircle className="w-3.5 h-3.5" /> Absent
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Absent</div>
+          <div className="text-2xl font-semibold font-mono text-rose-700 mt-1">
+            {summary.absent}
           </div>
-          <div className="text-2xl font-extrabold text-rose-300 mt-1">{summary.absent}</div>
         </div>
 
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-700 p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5" /> Pending
+        <div className="p-4">
+          <div className="text-xs text-slate-500 font-medium">Pending</div>
+          <div className="text-2xl font-semibold font-mono text-slate-700 mt-1">
+            {summary.pending}
           </div>
-          <div className="text-2xl font-extrabold text-slate-200 mt-1">{summary.pending}</div>
         </div>
       </div>
 
       {/* Schema Validation Error Alert */}
       {importErrors && (
-        <div className="rounded-2xl bg-rose-950/60 border border-rose-500/50 p-4 space-y-2">
+        <div className="rounded-lg bg-rose-50 border border-rose-200 p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-rose-200 font-semibold text-sm">
-              <AlertCircle className="w-4 h-4 text-rose-400" />
-              {importErrors.message}
+            <div className="flex items-center gap-2 text-rose-900 font-semibold text-xs">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{importErrors.message}</span>
             </div>
-            <button onClick={() => setImportErrors(null)} className="text-rose-300 hover:text-white">
+            <button
+              onClick={() => setImportErrors(null)}
+              className="text-rose-600 hover:text-rose-900 cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
           {importErrors.expectedColumns && (
-            <p className="text-xs text-rose-200/90 font-mono">
+            <p className="text-xs text-rose-800 font-mono">
               Required Columns: {importErrors.expectedColumns.join(', ')}
             </p>
           )}
-          {Array.isArray(importErrors.validationErrors) && importErrors.validationErrors.length > 0 && (
-            <ul className="text-xs text-rose-200 list-disc pl-5 space-y-1 max-h-40 overflow-y-auto">
-              {importErrors.validationErrors.map((errItem, idx) => (
-                <li key={idx}>
-                  Row {errItem.row}: {errItem.errors.join(' | ')}
-                </li>
+          {Array.isArray(importErrors.validationErrors) &&
+            importErrors.validationErrors.length > 0 && (
+              <ul className="text-xs text-rose-800 list-disc pl-5 space-y-1 max-h-40 overflow-y-auto">
+                {importErrors.validationErrors.map((errItem, idx) => (
+                  <li key={idx}>
+                    Row {errItem.row}: {errItem.errors.join(' | ')}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </div>
+      )}
+
+      {/* Filters + Table Container */}
+      <div className="krono-card rounded-lg overflow-hidden">
+        {isInvigilator && (
+          <div className="p-4 border-b border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search LMU ID, candidate name, module code, or seat..."
+                className="w-full pl-9 pr-3 py-1.5 rounded-md bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700"
+              />
+            </div>
+
+            <select
+              value={roomFilter}
+              onChange={(e) => setRoomFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-xs text-slate-700 focus:outline-none focus:border-blue-700"
+            >
+              <option value="all">All 10 Venues</option>
+              {ROOM_OPTIONS.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label}
+                </option>
               ))}
-            </ul>
-          )}
-        </div>
-      )}
+            </select>
 
-      {/* Filters (Invigilator / Admin only) */}
-      {isInvigilator && (
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by LMU ID, Student Name, Module, or Seat..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
-            />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-xs text-slate-700 focus:outline-none focus:border-blue-700"
+            >
+              <option value="all">All Statuses</option>
+              <option value="Present">Present</option>
+              <option value="Late">Late</option>
+              <option value="Absent">Absent</option>
+              <option value="Pending">Pending</option>
+            </select>
+
+            <button
+              onClick={fetchExamData}
+              className="krono-btn krono-btn-ghost py-1.5 px-2.5 text-xs"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
           </div>
+        )}
 
-          <select
-            value={roomFilter}
-            onChange={(e) => setRoomFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-          >
-            <option value="all">All 10 Exam Venues</option>
-            {ROOM_OPTIONS.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-          >
-            <option value="all">All Attendance Statuses</option>
-            <option value="Present">Present</option>
-            <option value="Late">Late</option>
-            <option value="Absent">Absent</option>
-            <option value="Pending">Pending</option>
-          </select>
-
-          <button
-            onClick={fetchExamData}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1.5"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
-        </div>
-      )}
-
-      {/* Candidate Table */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-950/70 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                <th className="py-3 px-4">LMU ID</th>
-                <th className="py-3 px-4">Student</th>
-                <th className="py-3 px-4">Module</th>
-                <th className="py-3 px-4">Venue &amp; Seat</th>
-                <th className="py-3 px-4">Status</th>
-                {isInvigilator && <th className="py-3 px-4">Live Attendance Control</th>}
-                {isAdmin && <th className="py-3 px-4 text-right">Manage</th>}
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-4 font-semibold">LMU ID</th>
+                <th className="py-2.5 px-4 font-semibold">Candidate</th>
+                <th className="py-2.5 px-4 font-semibold">Module</th>
+                <th className="py-2.5 px-4 font-semibold">Venue &amp; Seat</th>
+                <th className="py-2.5 px-4 font-semibold">Status</th>
+                {isInvigilator && <th className="py-2.5 px-4 font-semibold">Mark Attendance</th>}
+                {isAdmin && <th className="py-2.5 px-4 font-semibold text-right">Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-xs">
+            <tbody className="divide-y divide-slate-200 text-xs bg-white">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                  <td colSpan={7} className="py-10 text-center text-slate-500">
                     Loading examination roster...
                   </td>
                 </tr>
               ) : candidates.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    No examination candidate records found.
+                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                    No candidate records match the current filter.
                   </td>
                 </tr>
               ) : (
                 candidates.map((cand) => (
-                  <tr key={cand._id} className="hover:bg-slate-800/40 transition">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-300">{cand.lmuId}</td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-white">{cand.fullName}</div>
-                      <div className="text-[11px] text-slate-400">{cand.email}</div>
+                  <tr key={cand._id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 font-mono font-semibold text-slate-900">
+                      {cand.lmuId}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-200">{cand.moduleCode}</td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-100">
-                        {cand.examRoom} &bull; {cand.seatNumber}
+                      <div className="font-medium text-slate-900">{cand.fullName}</div>
+                      <div className="text-[11px] text-slate-500">{cand.email}</div>
+                    </td>
+                    <td className="py-3 px-4 font-mono text-slate-700">{cand.moduleCode}</td>
+                    <td className="py-3 px-4">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px] font-medium text-slate-800">
+                        {cand.examRoom} &middot; {cand.seatNumber}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-medium ${
                           STATUS_BADGES[cand.attendanceStatus] || STATUS_BADGES.Pending
                         }`}
                       >
@@ -530,15 +532,15 @@ export const ExamMonitoring = () => {
                     </td>
                     {isInvigilator && (
                       <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
                           {['Present', 'Late', 'Absent', 'Pending'].map((st) => (
                             <button
                               key={st}
                               onClick={() => handleMarkAttendance(cand._id, st)}
-                              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                              className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                                 cand.attendanceStatus === st
-                                  ? 'bg-blue-600 border-blue-500 text-white'
-                                  : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'
+                                  ? 'bg-[#1E3A8A] text-white'
+                                  : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                               }`}
                             >
                               {st}
@@ -549,18 +551,18 @@ export const ExamMonitoring = () => {
                     )}
                     {isAdmin && (
                       <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => openEditModal(cand)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 text-slate-300 hover:text-blue-300 transition"
-                            title="Edit Record"
+                            className="p-1.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                            title="Edit candidate"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteCandidate(cand)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-300 transition"
-                            title="Delete Record"
+                            className="p-1.5 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                            title="Remove candidate"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -577,19 +579,27 @@ export const ExamMonitoring = () => {
 
       {/* Add / Edit Candidate Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">
-                {editingCandidate ? 'Edit Exam Candidate Record' : 'Add Exam Candidate Record'}
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+        >
+          <div className="krono-modal w-full max-w-lg rounded-lg p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h2 className="text-base font-bold text-slate-900">
+                {editingCandidate ? 'Edit Candidate Record' : 'Add Candidate Record'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-800">
                 {formError}
               </div>
             )}
@@ -597,57 +607,57 @@ export const ExamMonitoring = () => {
             <form onSubmit={handleSaveCandidate} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">LMU ID</label>
+                  <label className="block text-slate-700 mb-1 font-medium">LMU ID</label>
                   <input
                     required
                     value={formData.lmuId}
                     onChange={(e) => setFormData({ ...formData, lmuId: e.target.value })}
                     placeholder="e.g. 23049036"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Module Code</label>
+                  <label className="block text-slate-700 mb-1 font-medium">Module Code</label>
                   <input
                     required
                     value={formData.moduleCode}
                     onChange={(e) => setFormData({ ...formData, moduleCode: e.target.value })}
                     placeholder="e.g. CS6P05NI"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Full Name</label>
+                <label className="block text-slate-700 mb-1 font-medium">Full Name</label>
                 <input
                   required
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  placeholder="Student Full Name"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                  placeholder="Candidate full name"
+                  className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-blue-700"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Email</label>
+                <label className="block text-slate-700 mb-1 font-medium">University Email</label>
                 <input
                   required
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="student@islingtoncollege.edu.np"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                  className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-blue-700"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Exam Room</label>
+                  <label className="block text-slate-700 mb-1 font-medium">Exam Room</label>
                   <select
                     value={formData.examRoom}
                     onChange={(e) => setFormData({ ...formData, examRoom: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
                   >
                     {ROOM_OPTIONS.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -658,22 +668,24 @@ export const ExamMonitoring = () => {
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Seat Number</label>
+                  <label className="block text-slate-700 mb-1 font-medium">Seat Number</label>
                   <input
                     required
                     value={formData.seatNumber}
                     onChange={(e) => setFormData({ ...formData, seatNumber: e.target.value })}
                     placeholder="S-01 or PC-01"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Attendance</label>
+                  <label className="block text-slate-700 mb-1 font-medium">Attendance</label>
                   <select
                     value={formData.attendanceStatus}
-                    onChange={(e) => setFormData({ ...formData, attendanceStatus: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    onChange={(e) =>
+                      setFormData({ ...formData, attendanceStatus: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-blue-700"
                   >
                     <option value="Pending">Pending</option>
                     <option value="Present">Present</option>
@@ -683,18 +695,18 @@ export const ExamMonitoring = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-semibold"
+                  className="krono-btn krono-btn-ghost text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold disabled:opacity-50"
+                  className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : 'Save Record'}
                 </button>

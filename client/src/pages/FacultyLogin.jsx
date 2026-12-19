@@ -1,20 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  GraduationCap,
-  Users,
-  Briefcase,
-  Lock,
-  Mail,
-  ArrowRight,
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Building,
-  Monitor,
-  RefreshCw,
-  ShieldCheck
-} from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const FacultyLogin = () => {
@@ -30,7 +16,7 @@ export const FacultyLogin = () => {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from?.pathname || '/exams';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,11 +26,7 @@ export const FacultyLogin = () => {
     const result = await login(email, password, 'faculty');
 
     if (result.success) {
-      if (result.user?.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate(from, { replace: true });
-      }
+      navigate(from, { replace: true });
     } else {
       setError(result.message);
     }
@@ -59,146 +41,72 @@ export const FacultyLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 pt-24 pb-12 selection:bg-blue-600 selection:text-white">
-      <div className="max-w-5xl w-full rounded-3xl border border-slate-800/80 bg-slate-950/80 shadow-2xl backdrop-blur-xl overflow-hidden flex flex-col md:flex-row">
-        {/* Left Panel: Brand & Institutional Focus */}
-        <div className="w-full md:w-5/12 bg-[#0f172a]/95 border-b md:border-b-0 md:border-r border-slate-800 p-8 sm:p-10 flex flex-col justify-between text-white relative">
-          <div>
-            {/* University Wordmark */}
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
-                <Briefcase className="w-6 h-6" />
-              </div>
-              <div>
-                <h1 className="font-bold text-xl tracking-tight text-white font-heading">KronoRoom</h1>
-                <p className="text-[11px] font-semibold text-blue-400 uppercase tracking-wider">London Metropolitan University</p>
-              </div>
-            </div>
-
-            {/* Mission Statement */}
-            <div className="space-y-2 mb-8">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                Student Services &amp; Invigilator Portal.
-              </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Bulk Excel roster imports, RBAC-controlled attendance marking, and live examination hall monitoring.
-              </p>
-            </div>
-
-            {/* Live Campus Telemetry Chips */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-3.5 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80">
-                <div className="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                  <Building className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">10 Exam Venues</p>
-                  <p className="text-[11px] text-slate-400">6 Alumni Block halls &amp; 4 Computer Practical Labs</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3.5 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80">
-                <div className="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                  <Monitor className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">260 Exam Seats</p>
-                  <p className="text-[11px] text-slate-400">Standardized Excel import &amp; live attendance sync</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3.5 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80">
-                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-                  <RefreshCw className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">100% Real-Time Sync</p>
-                  <p className="text-[11px] text-slate-400">Instant Socket.io updates across all exam rooms</p>
-                </div>
-              </div>
-            </div>
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center p-4 py-12">
+      <div className="max-w-md w-full space-y-4">
+        <div className="krono-card rounded-lg overflow-hidden">
+          {/* Role Switcher Tabs */}
+          <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs">
+            <Link
+              to="/login/student"
+              className="py-2.5 text-center font-medium text-slate-500 hover:text-slate-900 border-r border-slate-200 transition-colors"
+            >
+              Student Candidate
+            </Link>
+            <span className="py-2.5 text-center font-semibold text-slate-900 bg-white">
+              Staff &amp; Invigilator
+            </span>
           </div>
 
-          {/* Compliance Badge */}
-          <div className="mt-8 pt-4 border-t border-slate-800/80 flex items-center gap-2 text-slate-400 text-xs">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>London Met IT Policy Compliant • 256-bit SSL</span>
-          </div>
-        </div>
-
-        {/* Right Panel: Authentication Card */}
-        <div className="w-full md:w-7/12 p-8 sm:p-10 flex flex-col justify-center bg-slate-900/40">
-          <div className="max-w-md w-full mx-auto space-y-6">
-            {/* Tab Switcher */}
-            <div className="flex border-b border-slate-800 pb-1">
-              <Link
-                to="/login/student"
-                className="flex-1 py-2.5 text-xs font-medium text-slate-400 hover:text-slate-200 text-center transition-colors cursor-pointer flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Student Portal</span>
-              </Link>
-              <button
-                type="button"
-                className="flex-1 py-2.5 text-xs font-bold border-b-2 border-blue-500 text-blue-400 text-center transition-colors cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Users className="w-4 h-4" />
-                <span>Faculty & Staff Portal</span>
-              </button>
-            </div>
-
+          <div className="p-6 sm:p-7 space-y-5">
             <div>
-              <h3 className="text-xl font-bold text-white font-heading">Faculty & Staff Authorization</h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Enter your London Met faculty or administrative credentials to proceed.
+              <h1 className="text-lg font-bold text-slate-900">
+                Student Services &amp; Invigilator Sign In
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Manage Excel examination rosters, mark live room attendance, and administer venues.
               </p>
             </div>
 
-            {/* Error Notification */}
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
-            {/* Login Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5" htmlFor="email">
-                  University Staff Email
+                <label className="block font-medium text-slate-700 mb-1" htmlFor="email">
+                  Staff Email
                 </label>
-                <div className="relative">
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="staff@londonmet.ac.uk"
-                    className="w-full h-11 px-3.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                    required
-                  />
-                  <Mail className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="staff@londonmet.ac.uk"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
+                  required
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5" htmlFor="idCard">
-                  London Met Staff ID Number (Optional)
+                <label className="block font-medium text-slate-700 mb-1" htmlFor="idCard">
+                  Staff ID <span className="text-slate-400 font-normal">(optional)</span>
                 </label>
                 <input
                   id="idCard"
                   type="text"
                   value={idCardNumber}
                   onChange={(e) => setIdCardNumber(e.target.value)}
-                  placeholder="e.g. LM-FAC-101"
-                  className="w-full h-11 px-3.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors font-mono"
+                  placeholder="e.g. SS-ADM-001"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5" htmlFor="password">
-                  Account Password
+                <label className="block font-medium text-slate-700 mb-1" htmlFor="password">
+                  Password
                 </label>
                 <div className="relative">
                   <input
@@ -207,69 +115,61 @@ export const FacultyLogin = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full h-11 pl-3.5 pr-11 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors font-mono"
+                    className="w-full pl-3 pr-9 py-2 bg-white border border-slate-300 rounded-md text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-400 hover:text-slate-300">
+              <div className="flex items-center justify-between pt-0.5">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-600">
                   <input
                     type="checkbox"
                     checked={rememberDevice}
                     onChange={(e) => setRememberDevice(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 bg-slate-950 border-slate-700 rounded focus:ring-blue-500 cursor-pointer"
+                    className="rounded border-slate-300 text-blue-700 focus:ring-blue-700"
                   />
-                  <span>Remember Device</span>
+                  <span>Remember session</span>
                 </label>
-                <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium">
-                  Register Account
+                <Link to="/register" className="text-[#1E3A8A] hover:underline font-medium">
+                  Register staff account
                 </Link>
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="krono-btn krono-btn-primary w-full h-11 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                className="krono-btn krono-btn-primary w-full py-2.5 text-xs font-semibold disabled:opacity-50"
               >
-                {isLoading ? (
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <span>Authorize & Enter Portal</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+                {isLoading ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
 
-            {/* Quick-Fill Demo Credentials Section */}
-            <div className="pt-4 border-t border-slate-800 space-y-2.5">
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
-                Quick-Fill Staff & Admin Credentials (PW: Password123)
-              </p>
+            {/* Quick-Fill Demo Accounts */}
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between">
+                <span>Demo accounts</span>
+                <span className="font-mono">PW: Password123</span>
+              </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => handleDemoFill('s.adhikari@londonmet.ac.uk', 'LM-INV-101')}
-                  className="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center font-medium transition-colors cursor-pointer truncate"
-                  title="Subigyan Adhikari (Invigilator)"
+                  className="px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer truncate"
                 >
-                  Invigilator (Subigyan A.)
+                  Invigilator (Subigyan)
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDemoFill('admin@londonmet.ac.uk', 'SS-ADM-001')}
-                  className="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-center font-bold transition-colors cursor-pointer truncate"
-                  title="Student Services Admin"
+                  className="px-2.5 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 font-semibold cursor-pointer truncate"
                 >
                   Student Services Admin
                 </button>
@@ -277,6 +177,10 @@ export const FacultyLogin = () => {
             </div>
           </div>
         </div>
+
+        <p className="text-center text-[11px] text-slate-500">
+          London Metropolitan University &middot; Student Services Examination Office
+        </p>
       </div>
     </div>
   );
