@@ -78,10 +78,10 @@ export const FacultyLogin = () => {
             {/* Mission Statement */}
             <div className="space-y-2 mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                Academic Staff & Estates Portal.
+                Student Services &amp; Invigilator Portal.
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Extended session management, 6-hour lecture slots, and advanced campus resource overrides.
+                Bulk Excel roster imports, RBAC-controlled attendance marking, and live examination hall monitoring.
               </p>
             </div>
 
@@ -92,8 +92,8 @@ export const FacultyLogin = () => {
                   <Building className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">5 Campus Facilities</p>
-                  <p className="text-[11px] text-slate-400">Skill, London & Kumari Blocks fully mapped</p>
+                  <p className="text-sm font-bold text-white">10 Exam Venues</p>
+                  <p className="text-[11px] text-slate-400">6 Alumni Block halls &amp; 4 Computer Practical Labs</p>
                 </div>
               </div>
 
@@ -102,8 +102,8 @@ export const FacultyLogin = () => {
                   <Monitor className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">360 Workstations</p>
-                  <p className="text-[11px] text-slate-400">Live seat telemetry and occupancy tracking</p>
+                  <p className="text-sm font-bold text-white">260 Exam Seats</p>
+                  <p className="text-[11px] text-slate-400">Standardized Excel import &amp; live attendance sync</p>
                 </div>
               </div>
 
@@ -113,7 +113,7 @@ export const FacultyLogin = () => {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-white">100% Real-Time Sync</p>
-                  <p className="text-[11px] text-slate-400">Automated scheduling collision prevention</p>
+                  <p className="text-[11px] text-slate-400">Instant Socket.io updates across all exam rooms</p>
                 </div>
               </div>
             </div>
@@ -259,19 +259,19 @@ export const FacultyLogin = () => {
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('s.adhikari@londonmet.ac.uk', 'LM-FAC-101')}
+                  onClick={() => handleDemoFill('s.adhikari@londonmet.ac.uk', 'LM-INV-101')}
                   className="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center font-medium transition-colors cursor-pointer truncate"
-                  title="Subigyan Adhikari (Faculty)"
+                  title="Subigyan Adhikari (Invigilator)"
                 >
-                  Faculty (Subigyan A.)
+                  Invigilator (Subigyan A.)
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('admin@londonmet.ac.uk', 'LM-ADM-001')}
+                  onClick={() => handleDemoFill('admin@londonmet.ac.uk', 'SS-ADM-001')}
                   className="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-center font-bold transition-colors cursor-pointer truncate"
-                  title="Campus Administrator (Estates & IT)"
+                  title="Student Services Admin"
                 >
-                  Admin (Campus Admin)
+                  Student Services Admin
                 </button>
               </div>
             </div>

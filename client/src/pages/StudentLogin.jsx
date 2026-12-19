@@ -73,10 +73,10 @@ export const StudentLogin = () => {
             {/* Mission Statement */}
             <div className="space-y-2 mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                Campus Space Reservation, Simplified.
+                Examination Attendance &amp; Monitoring.
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Secure, real-time access to institutional classrooms, computer labs, and auditorium spaces for academic success.
+                Secure, real-time access to examination seat allocations, venue schedules, and live attendance status.
               </p>
             </div>
 
@@ -87,8 +87,8 @@ export const StudentLogin = () => {
                   <Building className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">5 Campus Facilities</p>
-                  <p className="text-[11px] text-slate-400">Skill, London & Kumari Blocks fully mapped</p>
+                  <p className="text-sm font-bold text-white">10 Exam Venues</p>
+                  <p className="text-[11px] text-slate-400">6 Alumni Block halls &amp; 4 Computer Practical Labs</p>
                 </div>
               </div>
 
@@ -97,8 +97,8 @@ export const StudentLogin = () => {
                   <Monitor className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">360 Workstations</p>
-                  <p className="text-[11px] text-slate-400">Live seat telemetry and occupancy tracking</p>
+                  <p className="text-sm font-bold text-white">260 Exam Seats</p>
+                  <p className="text-[11px] text-slate-400">Live seat allocation &amp; attendance tracking</p>
                 </div>
               </div>
 
@@ -108,7 +108,7 @@ export const StudentLogin = () => {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-white">100% Real-Time Sync</p>
-                  <p className="text-[11px] text-slate-400">Automated scheduling collision prevention</p>
+                  <p className="text-[11px] text-slate-400">Instant Student Services &amp; invigilator updates</p>
                 </div>
               </div>
             </div>
@@ -254,7 +254,7 @@ export const StudentLogin = () => {
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('a.basnet@londonmet.ac.uk', 'LM-STU-202401')}
+                  onClick={() => handleDemoFill('np01cp4a230190@islingtoncollege.edu.np', '23049036')}
                   className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center font-medium transition-colors cursor-pointer truncate"
                   title="Ashutosh Basnet"
                 >
@@ -262,7 +262,7 @@ export const StudentLogin = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('a.poudel@londonmet.ac.uk', 'LM-STU-202402')}
+                  onClick={() => handleDemoFill('a.poudel@londonmet.ac.uk', '24046712')}
                   className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center font-medium transition-colors cursor-pointer truncate"
                   title="Anmol Poudel"
                 >
@@ -270,7 +270,7 @@ export const StudentLogin = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('p.rai@londonmet.ac.uk', 'LM-STU-202403')}
+                  onClick={() => handleDemoFill('p.rai@londonmet.ac.uk', '23049041')}
                   className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-center font-medium transition-colors cursor-pointer truncate"
                   title="Parjun Rai"
                 >
