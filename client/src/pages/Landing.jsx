@@ -272,7 +272,10 @@ export const Landing = () => {
 
       <footer className="mt-auto border-t border-slate-200 bg-white py-5 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>KronoRoom &middot; Examination Attendance &amp; Monitoring System</span>
+          <span className="inline-flex items-center gap-2">
+            <img src="/kronoroom-icon.png" alt="KronoRoom" className="w-4 h-4 object-contain" />
+            <span>KronoRoom &middot; Examination Attendance &amp; Monitoring System</span>
+          </span>
           <span>London Metropolitan University (Islington College) &middot; Student Services</span>
         </div>
       </footer>

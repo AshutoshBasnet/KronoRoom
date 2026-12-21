@@ -351,9 +351,20 @@ export const BookingModal = ({
                   reservedSeats={reservedSeats}
                   currentBooking={currentBooking}
                   selectedSeats={selectedSeats}
-                  onSelectSeat={(seats) =>
-                    setSelectedSeats(Array.isArray(seats) ? seats : seats ? [seats] : [])
-                  }
+                  onSelectSeat={(seats) => {
+                    const nextSeats = Array.isArray(seats) ? seats : seats ? [seats] : [];
+                    if (
+                      !isRoomPartiallyOrFullyOccupied &&
+                      room?.capacity > 0 &&
+                      nextSeats.length >= room.capacity
+                    ) {
+                      setBookingScope('full_room');
+                      setSelectedSeats([]);
+                      setShowSeatMap(false);
+                    } else {
+                      setSelectedSeats(nextSeats);
+                    }
+                  }}
                   interactive={true}
                   allowMultiple={true}
                 />

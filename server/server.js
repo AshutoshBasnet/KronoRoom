@@ -16,11 +16,11 @@ import bookingRoutes from './routes/bookingRoutes.js';
 import examRoutes from './routes/examRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
-// Load environment variables
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load environment variables from project root
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 // Connect to Database
 await connectDB();

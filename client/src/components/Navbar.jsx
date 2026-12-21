@@ -55,17 +55,14 @@ export const Navbar = () => {
         {/* Left: Institutional Wordmark + Primary Nav */}
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-7 h-7 rounded bg-[#1E3A8A] text-white flex items-center justify-center font-mono text-xs font-bold tracking-tight">
-              KR
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-semibold text-sm text-slate-900 tracking-tight">
-                KronoRoom
-              </span>
-              <span className="hidden sm:inline text-[11px] text-slate-500 border-l border-slate-200 pl-2">
-                London Met &middot; Student Services
-              </span>
-            </div>
+            <img
+              src="/kronoroom-logo.png"
+              alt="KronoRoom"
+              className="h-7 w-auto object-contain"
+            />
+            <span className="hidden sm:inline text-[11px] text-slate-500 border-l border-slate-200 pl-2.5">
+              London Met &middot; Student Services
+            </span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

@@ -39,7 +39,7 @@ export const Register = () => {
     const result = await register(formData);
 
     if (result.success) {
-      navigate('/exams');
+      navigate('/dashboard');
     } else {
       setError(result.message);
     }
