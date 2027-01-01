@@ -32,6 +32,56 @@ const QUICK_INCIDENT_TAGS = [
   'Washroom break'
 ];
 
+const EXAM_DURATIONS_MIN = {
+  'Class Test': 60,
+  'Written Exam': 120,
+  'Test (1 Min)': 1
+};
+
+const getTodayDateStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+};
+
+const getNowTimeStr = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+const addMinutesToTime = (timeStr, mins) => {
+  if (!timeStr) return '11:00';
+  const [h, m] = timeStr.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  const eh = Math.floor(total / 60) % 24;
+  const em = total % 60;
+  return `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+};
+
+const getExamSlotMeta = (startIso, endIso) => {
+  if (!startIso || !endIso) return null;
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  const now = new Date();
+  const dateLabel = start.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const timeLabel = `${start.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit'
+  })} – ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+  let state = 'Live';
+  let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (now < start) {
+    state = 'Upcoming';
+    badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+  } else if (now >= end) {
+    state = 'Ended';
+    badgeClass = 'bg-slate-100 text-slate-500 border-slate-200';
+  }
+  return { dateLabel, timeLabel, state, badgeClass };
+};
+
 export const ExamMonitoring = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -51,6 +101,14 @@ export const ExamMonitoring = () => {
   const [importErrors, setImportErrors] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDeletingImported, setIsDeletingImported] = useState(false);
+
+  // Import Excel with Exam Date & Time Slot Modal
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importExamType, setImportExamType] = useState('Test (1 Min)');
+  const [importDate, setImportDate] = useState(() => getTodayDateStr());
+  const [importStartTime, setImportStartTime] = useState(() => getNowTimeStr());
+  const [importEndTime, setImportEndTime] = useState(() => addMinutesToTime(getNowTimeStr(), 1));
+  const [importFile, setImportFile] = useState(null);
 
   // Manual Add / Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -167,21 +225,68 @@ export const ExamMonitoring = () => {
     }
   };
 
+  const openImportModal = () => {
+    const nowTime = getNowTimeStr();
+    setImportExamType('Test (1 Min)');
+    setImportDate(getTodayDateStr());
+    setImportStartTime(nowTime);
+    setImportEndTime(addMinutesToTime(nowTime, 1));
+    setImportFile(null);
+    setImportErrors(null);
+    setIsImportModalOpen(true);
+  };
+
+  const handleImportTypeChange = (nextType) => {
+    setImportExamType(nextType);
+    const fixedMins = EXAM_DURATIONS_MIN[nextType];
+    if (fixedMins && importStartTime) {
+      setImportEndTime(addMinutesToTime(importStartTime, fixedMins));
+    }
+  };
+
+  const handleImportStartTimeChange = (nextStart) => {
+    setImportStartTime(nextStart);
+    const fixedMins = EXAM_DURATIONS_MIN[importExamType];
+    if (fixedMins && nextStart) {
+      setImportEndTime(addMinutesToTime(nextStart, fixedMins));
+    }
+  };
+
   const handleExcelUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    e.preventDefault();
+    if (!importFile) {
+      showToast('Please select an Excel (.xlsx or .xls) file.', 'error');
+      return;
+    }
+
+    const isOneMinTest = importExamType === 'Test (1 Min)';
+    const startDt = isOneMinTest ? new Date() : new Date(`${importDate}T${importStartTime}:00`);
+    const fixedMins = EXAM_DURATIONS_MIN[importExamType];
+    const endDt = fixedMins
+      ? new Date(startDt.getTime() + fixedMins * 60 * 1000)
+      : new Date(`${importDate}T${importEndTime}:00`);
+
+    if (isNaN(startDt.getTime()) || isNaN(endDt.getTime()) || endDt <= startDt) {
+      showToast('End time must be after start time.', 'error');
+      return;
+    }
 
     setIsUploading(true);
     setImportErrors(null);
 
     const fd = new FormData();
-    fd.append('file', file);
+    fd.append('file', importFile);
+    fd.append('examType', isOneMinTest ? 'Custom' : importExamType);
+    fd.append('examStartTime', startDt.toISOString());
+    fd.append('examEndTime', endDt.toISOString());
 
     try {
       const { data } = await api.post('/exams/import', fd, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       if (data.success) {
+        setIsImportModalOpen(false);
+        setImportFile(null);
         setSearch('');
         setRoomFilter('all');
         setStatusFilter('all');
@@ -191,6 +296,7 @@ export const ExamMonitoring = () => {
     } catch (err) {
       const resp = err.response?.data;
       setImportErrors(resp || { message: 'Failed to import Excel file.' });
+      setIsImportModalOpen(false);
       showToast(resp?.message || 'Excel schema validation failed.', 'error');
     } finally {
       setIsUploading(false);
@@ -398,20 +504,13 @@ export const ExamMonitoring = () => {
               </button>
 
               <button
-                onClick={() => fileInputRef.current?.click()}
+                onClick={openImportModal}
                 disabled={isUploading}
                 className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isUploading ? 'Importing...' : 'Import Excel'}</span>
               </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".xlsx,.xls"
-                onChange={handleExcelUpload}
-                className="hidden"
-              />
             </>
           )}
 
@@ -581,6 +680,7 @@ export const ExamMonitoring = () => {
                 <th className="py-2.5 px-4 font-semibold">Candidate</th>
                 <th className="py-2.5 px-4 font-semibold">Module</th>
                 <th className="py-2.5 px-4 font-semibold">Venue &amp; Seat</th>
+                <th className="py-2.5 px-4 font-semibold">Exam Slot</th>
                 <th className="py-2.5 px-4 font-semibold">Status</th>
                 {isInvigilator && <th className="py-2.5 px-4 font-semibold">Mark Attendance</th>}
                 {isInvigilator && (
@@ -591,13 +691,13 @@ export const ExamMonitoring = () => {
             <tbody className="divide-y divide-slate-200 text-xs bg-white">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                  <td colSpan={8} className="py-10 text-center text-slate-500">
                     Loading examination roster...
                   </td>
                 </tr>
               ) : candidates.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                  <td colSpan={8} className="py-10 text-center text-slate-500">
                     No candidate records match the current filter.
                   </td>
                 </tr>
@@ -634,6 +734,33 @@ export const ExamMonitoring = () => {
                           {cand.examRoom} &middot; {cand.seatNumber}
                         </span>
                       </Link>
+                    </td>
+                    <td className="py-3 px-4">
+                      {(() => {
+                        const slot = getExamSlotMeta(cand.examStartTime, cand.examEndTime);
+                        if (!slot) {
+                          return <span className="text-[11px] text-slate-400">No slot set</span>;
+                        }
+                        return (
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-[11px] text-slate-800 font-medium">
+                                {slot.dateLabel} &middot; {slot.timeLabel}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.2 rounded border text-[10px] font-medium ${slot.badgeClass}`}
+                              >
+                                {slot.state}
+                              </span>
+                              <span className="text-[10px] text-slate-500">
+                                {cand.examType || 'Written Exam'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -703,6 +830,129 @@ export const ExamMonitoring = () => {
           </table>
         </div>
       </div>
+
+      {/* Import Exam Roster Modal (with Date & Time Slot) */}
+      {isImportModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsImportModalOpen(false);
+          }}
+        >
+          <div className="krono-modal max-w-md w-full rounded-lg p-6 space-y-4">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Import Exam Roster (.xlsx)</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Seats stay occupied only during this exam slot and auto-release when it ends.
+                </p>
+              </div>
+              <button
+                onClick={() => setIsImportModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleExcelUpload} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block text-slate-700 mb-1 font-medium">Exam Type &amp; Duration</label>
+                <select
+                  value={importExamType}
+                  onChange={(e) => handleImportTypeChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-blue-700"
+                >
+                  <option value="Class Test">Class Test (1 Hour)</option>
+                  <option value="Written Exam">Written Exam (2 Hours)</option>
+                  <option value="Custom">Custom (Set End Time)</option>
+                  <option value="Test (1 Min)">Test (1 Minute)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-slate-700 mb-1 font-medium">Exam Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={importDate}
+                    onChange={(e) => setImportDate(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 mb-1 font-medium">Start Time</label>
+                  <input
+                    type="time"
+                    required
+                    value={importStartTime}
+                    onChange={(e) => handleImportStartTimeChange(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-slate-700 font-medium">End Time</label>
+                    <span className="font-mono text-[10px] text-[#1E3A8A] font-semibold">
+                      {importExamType === 'Custom'
+                        ? 'Custom'
+                        : importExamType === 'Test (1 Min)'
+                        ? 'Fixed 1m'
+                        : `Fixed ${importExamType === 'Class Test' ? '1h' : '2h'}`}
+                    </span>
+                  </div>
+                  <input
+                    type="time"
+                    required
+                    readOnly={importExamType !== 'Custom'}
+                    value={importEndTime}
+                    onChange={(e) => {
+                      if (importExamType === 'Custom') setImportEndTime(e.target.value);
+                    }}
+                    className={`w-full px-2.5 py-2 rounded-md border font-mono focus:outline-none ${
+                      importExamType === 'Custom'
+                        ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 cursor-not-allowed'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 mb-1 font-medium">
+                  Standardized Excel File (.xlsx / .xls)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls"
+                  required
+                  onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-100 cursor-pointer"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsImportModalOpen(false)}
+                  className="krono-btn krono-btn-ghost text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUploading || !importFile}
+                  className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
+                >
+                  {isUploading ? 'Importing...' : 'Import & Schedule'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Invigilator Incident Note Modal */}
       {noteCandidate && (

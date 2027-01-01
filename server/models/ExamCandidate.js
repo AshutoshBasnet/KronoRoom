@@ -73,6 +73,19 @@ const examCandidateSchema = new mongoose.Schema(
       type: String,
       enum: ['excel', 'manual', 'seed'],
       default: 'manual'
+    },
+    examType: {
+      type: String,
+      enum: ['Class Test', 'Written Exam', 'Custom'],
+      default: 'Written Exam'
+    },
+    examStartTime: {
+      type: Date,
+      default: null
+    },
+    examEndTime: {
+      type: Date,
+      default: null
     }
   },
   {

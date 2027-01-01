@@ -188,40 +188,49 @@ export const getExamSummary = async (req, res, next) => {
 // @access  Private (admin, teacher)
 export const downloadExcelTemplate = async (req, res, next) => {
   try {
-    const activeRooms = await Room.find({ isActive: true }).sort({ roomNumber: 1 });
-    const hallRoom =
-      activeRooms.find((r) => r.type !== 'computer_lab')?.roomNumber ||
-      activeRooms[0]?.roomNumber ||
-      'AB-101';
-    const labRoom =
-      activeRooms.find((r) => r.type === 'computer_lab')?.roomNumber ||
-      activeRooms[1]?.roomNumber ||
-      hallRoom;
-
     const sampleRows = [
-      {
-        LMU_ID: '23049036',
-        Full_Name: 'Ashutosh Basnet',
-        Email: 'np01cp4a230190@islingtoncollege.edu.np',
-        Module_Code: 'CS6P05NI',
-        Exam_Room: hallRoom,
-        Seat_Number: 'S-01',
-        Attendance_Status: 'Pending'
-      },
-      {
-        LMU_ID: '23049200',
-        Full_Name: 'Sample Lab Student',
-        Email: 'sample.student@islingtoncollege.edu.np',
-        Module_Code: 'CS5053NI',
-        Exam_Room: labRoom,
-        Seat_Number: labRoom.startsWith('LAB') ? 'PC-05' : 'S-02',
-        Attendance_Status: 'Pending'
-      }
+      // HALL-01 — 10 Students (S-01 to S-10)
+      { LMU_ID: '23049036', Full_Name: 'Ashutosh Basnet', Email: 'np01cp4a230190@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-01', Attendance_Status: 'Present' },
+      { LMU_ID: '24046712', Full_Name: 'Anmol Poudel', Email: 'a.poudel@londonmet.ac.uk', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-02', Attendance_Status: 'Present' },
+      { LMU_ID: '23049041', Full_Name: 'Parjun Rai', Email: 'p.rai@londonmet.ac.uk', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-03', Attendance_Status: 'Late' },
+      { LMU_ID: '23049052', Full_Name: 'Sita Gurung', Email: 's.gurung@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-04', Attendance_Status: 'Present' },
+      { LMU_ID: '23049063', Full_Name: 'Bikash Thapa', Email: 'b.thapa@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-05', Attendance_Status: 'Pending' },
+      { LMU_ID: '23049074', Full_Name: 'Nisha Shrestha', Email: 'n.shrestha@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-06', Attendance_Status: 'Present' },
+      { LMU_ID: '23049085', Full_Name: 'Rohan Karki', Email: 'r.karki@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-07', Attendance_Status: 'Absent' },
+      { LMU_ID: '23049096', Full_Name: 'Prakash Adhikari', Email: 'p.adhikari@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-08', Attendance_Status: 'Present' },
+      { LMU_ID: '23049107', Full_Name: 'Kritika Lama', Email: 'k.lama@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-09', Attendance_Status: 'Pending' },
+      { LMU_ID: '23049118', Full_Name: 'Dipesh Maharjan', Email: 'd.maharjan@islingtoncollege.edu.np', Module_Code: 'CS6P05NI', Exam_Room: 'HALL-01', Seat_Number: 'S-10', Attendance_Status: 'Late' },
+
+      // LT-01 — 8 Students (S-01 to S-08)
+      { LMU_ID: '23049129', Full_Name: 'Aayush Tamang', Email: 'a.tamang@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-01', Attendance_Status: 'Present' },
+      { LMU_ID: '23049130', Full_Name: 'Sneha Bhandari', Email: 's.bhandari@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-02', Attendance_Status: 'Present' },
+      { LMU_ID: '23049141', Full_Name: 'Kiran Magar', Email: 'k.magar@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-03', Attendance_Status: 'Absent' },
+      { LMU_ID: '23049152', Full_Name: 'Pooja KC', Email: 'p.kc@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-04', Attendance_Status: 'Present' },
+      { LMU_ID: '23049163', Full_Name: 'Sujan Dahal', Email: 's.dahal@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-05', Attendance_Status: 'Late' },
+      { LMU_ID: '23049174', Full_Name: 'Manisha Acharya', Email: 'm.acharya@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-06', Attendance_Status: 'Pending' },
+      { LMU_ID: '23049185', Full_Name: 'Bibek Khadka', Email: 'b.khadka@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-07', Attendance_Status: 'Present' },
+      { LMU_ID: '23049196', Full_Name: 'Aarati Joshi', Email: 'a.joshi@islingtoncollege.edu.np', Module_Code: 'CC5051NI', Exam_Room: 'LT-01', Seat_Number: 'S-08', Attendance_Status: 'Pending' },
+
+      // LAB-01 — 5 Students (PC-01 to PC-05)
+      { LMU_ID: '23049207', Full_Name: 'Sagar Neupane', Email: 's.neupane@islingtoncollege.edu.np', Module_Code: 'CS5053NI', Exam_Room: 'LAB-01', Seat_Number: 'PC-01', Attendance_Status: 'Present' },
+      { LMU_ID: '23049218', Full_Name: 'Prativa Shakya', Email: 'p.shakya@islingtoncollege.edu.np', Module_Code: 'CS5053NI', Exam_Room: 'LAB-01', Seat_Number: 'PC-02', Attendance_Status: 'Present' },
+      { LMU_ID: '23049229', Full_Name: 'Nabin Ghimire', Email: 'n.ghimire@islingtoncollege.edu.np', Module_Code: 'CS5053NI', Exam_Room: 'LAB-01', Seat_Number: 'PC-03', Attendance_Status: 'Late' },
+      { LMU_ID: '23049230', Full_Name: 'Shreya Bajracharya', Email: 's.bajracharya@islingtoncollege.edu.np', Module_Code: 'CS5053NI', Exam_Room: 'LAB-01', Seat_Number: 'PC-04', Attendance_Status: 'Pending' },
+      { LMU_ID: '23049241', Full_Name: 'Ramesh Subedi', Email: 'r.subedi@islingtoncollege.edu.np', Module_Code: 'CS5053NI', Exam_Room: 'LAB-01', Seat_Number: 'PC-05', Attendance_Status: 'Absent' }
     ];
 
     const worksheet = xlsx.utils.json_to_sheet(sampleRows, {
       header: EXCEL_SCHEMA_COLUMNS
     });
+    worksheet['!cols'] = [
+      { wch: 12 },
+      { wch: 22 },
+      { wch: 38 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 18 }
+    ];
     const workbook = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(workbook, worksheet, 'Exam_Candidates');
 
@@ -254,10 +263,22 @@ export const exportAttendanceExcel = async (req, res, next) => {
       Module_Code: c.moduleCode,
       Exam_Room: c.examRoom,
       Seat_Number: c.seatNumber,
-      Attendance_Status: c.attendanceStatus
+      Attendance_Status: c.attendanceStatus,
+      Invigilator_Notes: c.notes || ''
     }));
 
-    const worksheet = xlsx.utils.json_to_sheet(rows, { header: EXCEL_SCHEMA_COLUMNS });
+    const exportHeaders = [...EXCEL_SCHEMA_COLUMNS, 'Invigilator_Notes'];
+    const worksheet = xlsx.utils.json_to_sheet(rows, { header: exportHeaders });
+    worksheet['!cols'] = [
+      { wch: 12 },
+      { wch: 22 },
+      { wch: 38 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 18 },
+      { wch: 36 }
+    ];
     const workbook = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(workbook, worksheet, 'Exam_Attendance');
 
@@ -302,12 +323,16 @@ export const importCandidatesExcel = async (req, res, next) => {
     const headerRow = xlsx.utils.sheet_to_json(sheet, { header: 1 })[0] || [];
     const trimmedHeaders = headerRow.map((h) => String(h).trim());
 
-    // Strict Fixed-Schema Header Validation
+    // Strict Fixed-Schema Header Validation (Invigilator_Notes allowed as optional column for re-imports)
+    const OPTIONAL_IMPORT_COLUMNS = ['Invigilator_Notes'];
     const missingColumns = EXCEL_SCHEMA_COLUMNS.filter(
       (col) => !trimmedHeaders.includes(col)
     );
     const extraColumns = trimmedHeaders.filter(
-      (col) => col && !EXCEL_SCHEMA_COLUMNS.includes(col)
+      (col) =>
+        col &&
+        !EXCEL_SCHEMA_COLUMNS.includes(col) &&
+        !OPTIONAL_IMPORT_COLUMNS.includes(col)
     );
 
     if (missingColumns.length > 0 || extraColumns.length > 0) {
@@ -364,7 +389,14 @@ export const importCandidatesExcel = async (req, res, next) => {
 
       seenLmuIds.add(lmuId);
       seenRoomSeats.add(seatKey);
-      normalizedRows.push(result.normalized);
+      const importedNote =
+        rows[i].Invigilator_Notes !== undefined
+          ? String(rows[i].Invigilator_Notes).trim()
+          : undefined;
+      normalizedRows.push({
+        ...result.normalized,
+        ...(importedNote !== undefined ? { importedNote } : {})
+      });
     }
 
     if (validationErrors.length > 0) {
@@ -375,39 +407,67 @@ export const importCandidatesExcel = async (req, res, next) => {
       });
     }
 
-    // Perform atomic-style upsert per LMU_ID
+    // Optional Exam Session Time Slot passed alongside Excel upload
+    const ALLOWED_EXAM_TYPES = ['Class Test', 'Written Exam', 'Custom'];
+    const rawExamType = ALLOWED_EXAM_TYPES.includes(req.body?.examType)
+      ? req.body.examType
+      : 'Written Exam';
+    let examStartTime = null;
+    let examEndTime = null;
+    if (req.body?.examStartTime && req.body?.examEndTime) {
+      const parsedStart = new Date(req.body.examStartTime);
+      const parsedEnd = new Date(req.body.examEndTime);
+      if (isNaN(parsedStart.getTime()) || isNaN(parsedEnd.getTime()) || parsedStart >= parsedEnd) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid exam date or time slot. End time must be after start time.'
+        });
+      }
+      examStartTime = parsedStart;
+      examEndTime = parsedEnd;
+    }
+
+    // Preserve existing notes & check-in timestamps for students being updated,
+    // and clear conflicting LMU_ID / (examRoom, seatNumber) rows first so rearranged
+    // seating charts never trigger transient unique-index (E11000) seat-swap collisions.
+    const lmuIds = normalizedRows.map((r) => r.lmuId);
+    const seatFilters = normalizedRows.map((r) => ({
+      examRoom: r.examRoom,
+      seatNumber: r.seatNumber
+    }));
+
+    const existingByLmu = await ExamCandidate.find({ lmuId: { $in: lmuIds } });
+    const existingMap = new Map(existingByLmu.map((doc) => [doc.lmuId, doc]));
+
+    await ExamCandidate.deleteMany({
+      $or: [{ lmuId: { $in: lmuIds } }, ...seatFilters]
+    });
+
     let inserted = 0;
     let updated = 0;
 
-    for (const rec of normalizedRows) {
-      const existing = await ExamCandidate.findOne({ lmuId: rec.lmuId });
-      if (existing) {
-        existing.fullName = rec.fullName;
-        existing.email = rec.email;
-        existing.moduleCode = rec.moduleCode;
-        existing.examRoom = rec.examRoom;
-        existing.seatNumber = rec.seatNumber;
-        existing.attendanceStatus = rec.attendanceStatus;
-        existing.source = 'excel';
-        if (rec.attendanceStatus === 'Present' || rec.attendanceStatus === 'Late') {
-          existing.checkedInAt = existing.checkedInAt || new Date();
-          existing.markedBy = req.user._id;
-        }
-        await existing.save();
-        updated++;
-      } else {
-        await ExamCandidate.create({
-          ...rec,
-          source: 'excel',
-          checkedInAt:
-            rec.attendanceStatus === 'Present' || rec.attendanceStatus === 'Late'
-              ? new Date()
-              : null,
-          markedBy: req.user._id
-        });
-        inserted++;
-      }
-    }
+    const docsToInsert = normalizedRows.map((rec) => {
+      const prev = existingMap.get(rec.lmuId);
+      if (prev) updated++;
+      else inserted++;
+
+      const isPresentOrLate =
+        rec.attendanceStatus === 'Present' || rec.attendanceStatus === 'Late';
+
+      const { importedNote, ...candidateFields } = rec;
+      return {
+        ...candidateFields,
+        source: 'excel',
+        examType: rawExamType,
+        examStartTime: examStartTime || prev?.examStartTime || null,
+        examEndTime: examEndTime || prev?.examEndTime || null,
+        notes: importedNote !== undefined ? importedNote : prev?.notes || '',
+        checkedInAt: isPresentOrLate ? prev?.checkedInAt || new Date() : null,
+        markedBy: req.user._id
+      };
+    });
+
+    await ExamCandidate.insertMany(docsToInsert);
 
     emitEvent('exam:updated', {
       action: 'bulk_import',
@@ -450,9 +510,24 @@ export const createCandidate = async (req, res, next) => {
       });
     }
 
+    const examType = ['Class Test', 'Written Exam', 'Custom'].includes(req.body.examType)
+      ? req.body.examType
+      : 'Written Exam';
+    const examStartTime = req.body.examStartTime ? new Date(req.body.examStartTime) : null;
+    const examEndTime = req.body.examEndTime ? new Date(req.body.examEndTime) : null;
+    if ((examStartTime && isNaN(examStartTime.getTime())) || (examEndTime && isNaN(examEndTime.getTime()))) {
+      return res.status(400).json({ success: false, message: 'Invalid exam date or time slot.' });
+    }
+    if (examStartTime && examEndTime && examStartTime >= examEndTime) {
+      return res.status(400).json({ success: false, message: 'Exam end time must be after start time.' });
+    }
+
     const candidate = await ExamCandidate.create({
       ...result.normalized,
       notes: req.body.notes || '',
+      examType,
+      examStartTime,
+      examEndTime,
       checkedInAt:
         result.normalized.attendanceStatus === 'Present' ||
         result.normalized.attendanceStatus === 'Late'
@@ -514,6 +589,18 @@ export const updateCandidate = async (req, res, next) => {
     Object.assign(candidate, result.normalized);
     if (typeof req.body.notes === 'string') {
       candidate.notes = req.body.notes;
+    }
+    if (['Class Test', 'Written Exam', 'Custom'].includes(req.body.examType)) {
+      candidate.examType = req.body.examType;
+    }
+    if (req.body.examStartTime !== undefined && req.body.examEndTime !== undefined) {
+      const parsedStart = req.body.examStartTime ? new Date(req.body.examStartTime) : null;
+      const parsedEnd = req.body.examEndTime ? new Date(req.body.examEndTime) : null;
+      if (parsedStart && parsedEnd && parsedStart >= parsedEnd) {
+        return res.status(400).json({ success: false, message: 'Exam end time must be after start time.' });
+      }
+      candidate.examStartTime = parsedStart;
+      candidate.examEndTime = parsedEnd;
     }
     if (
       result.normalized.attendanceStatus === 'Present' ||

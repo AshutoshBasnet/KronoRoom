@@ -14,7 +14,12 @@ export const SeatLayoutModal = ({
 
   if (!isOpen || !roomData) return null;
 
-  const { room, isOccupied, currentBooking } = roomData;
+  const { room, isOccupied, currentBooking, activeExamSession } = roomData;
+  const activeStatusLabel = activeExamSession?.examType
+    ? `${activeExamSession.examType === 'Custom' ? 'Custom Exam' : activeExamSession.examType} in Progress`
+    : currentBooking?.bookingType
+    ? `${currentBooking.bookingType} in Progress`
+    : 'Active';
 
   const handleBook = () => {
     onClose();
@@ -41,7 +46,7 @@ export const SeatLayoutModal = ({
               </span>
               {isOccupied && (
                 <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800">
-                  Active
+                  {activeStatusLabel}
                 </span>
               )}
             </div>
@@ -68,6 +73,7 @@ export const SeatLayoutModal = ({
             seatOccupants={roomData?.seatOccupants || {}}
             reservedSeats={roomData?.reservedSeats || []}
             currentBooking={currentBooking}
+            activeExamSession={activeExamSession}
             selectedSeats={selectedSeats}
             highlightedSeat={highlightedSeat}
             onSelectSeat={setSelectedSeats}

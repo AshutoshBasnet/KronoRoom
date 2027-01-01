@@ -40,8 +40,17 @@ export const Dashboard = () => {
     try {
       const { data } = await api.get('/rooms/live-status');
       if (data.success) {
-        setLiveRoomsData(data.data || []);
+        const nextRooms = data.data || [];
+        setLiveRoomsData(nextRooms);
         setLastUpdated(new Date());
+        // Keep an open SeatLayoutModal synced with live data after auto-refresh
+        setSelectedRoomForSeatMap((prev) => {
+          if (!prev) return null;
+          const prevKey = prev.room?._id || prev.room?.roomNumber;
+          return (
+            nextRooms.find((r) => (r.room?._id || r.room?.roomNumber) === prevKey) || prev
+          );
+        });
         if (toastText) showNotification(toastText);
       }
     } catch (error) {
@@ -87,6 +96,37 @@ export const Dashboard = () => {
       socket.off('exam:attendanceUpdated', handleExamUpdated);
     };
   }, [fetchLiveStatus]);
+
+  // Auto-refresh immediately when any active exam/booking ends or an upcoming session starts
+  useEffect(() => {
+    if (liveRoomsData.length === 0) return;
+    const nowMs = Date.now();
+    let nextTransitionMs = Infinity;
+
+    liveRoomsData.forEach((item) => {
+      const candidates = [
+        item.currentBooking?.endTime,
+        item.activeExamSession?.endTime,
+        item.nextBooking?.startTime
+      ];
+      candidates.forEach((iso) => {
+        if (!iso) return;
+        const t = new Date(iso).getTime();
+        if (t > nowMs - 1000 && t < nextTransitionMs) {
+          nextTransitionMs = t;
+        }
+      });
+    });
+
+    if (!Number.isFinite(nextTransitionMs)) return;
+    // Schedule refresh 500ms after the boundary (minimum 1s delay to avoid tight loops)
+    const delayMs = Math.max(1000, Math.min(nextTransitionMs - nowMs + 500, 60 * 60 * 1000));
+    const timer = setTimeout(() => {
+      fetchLiveStatus('Session time ended — venue status updated.');
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [liveRoomsData, fetchLiveStatus]);
 
   // Deep-link from Attendance Roster (?room=HALL-01&seat=S-01) -> open Seat Layout & highlight assigned seat
   useEffect(() => {

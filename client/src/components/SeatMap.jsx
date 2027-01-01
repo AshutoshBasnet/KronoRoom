@@ -10,6 +10,7 @@ export const SeatMap = ({
   seatOccupants = {},
   reservedSeats = [],
   currentBooking = null,
+  activeExamSession = null,
   selectedSeats: selectedSeatsProp = [],
   selectedSeat = null,
   highlightedSeat = null,
@@ -36,15 +37,17 @@ export const SeatMap = ({
     }
   }, [highlightedUpper, room?.roomNumber]);
 
+  const activeEndTime = currentBooking?.endTime || activeExamSession?.endTime || null;
+
   useEffect(() => {
-    if (!currentBooking?.endTime) return;
+    if (!activeEndTime) return;
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
-  }, [currentBooking?.endTime]);
+  }, [activeEndTime]);
 
   const timeRemainingInfo = useMemo(() => {
-    if (!currentBooking?.endTime) return null;
-    const end = new Date(currentBooking.endTime).getTime();
+    if (!activeEndTime) return null;
+    const end = new Date(activeEndTime).getTime();
     const diffMs = Math.max(0, end - now.getTime());
     if (diffMs <= 0) return null;
 
@@ -58,8 +61,13 @@ export const SeatMap = ({
     else if (mins > 0) formatted = `${mins}m ${String(secs).padStart(2, '0')}s`;
     else formatted = `${secs}s`;
 
-    return { formatted };
-  }, [currentBooking?.endTime, now]);
+    const endsAt = new Date(activeEndTime).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    return { formatted, endsAt };
+  }, [activeEndTime, now]);
 
   const rawSelectedSeats = useMemo(() => {
     if (Array.isArray(selectedSeatsProp) && selectedSeatsProp.length > 0) {
@@ -201,17 +209,39 @@ export const SeatMap = ({
       )}
 
       {/* Active Session Banner */}
-      {isOccupied && currentBooking && (
+      {isOccupied && (currentBooking || activeExamSession) && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-900">
           <div>
-            <span className="font-semibold">{currentBooking.purpose}</span>
-            {currentBooking.user?.name && (
-              <span className="text-rose-700"> &middot; {currentBooking.user.name}</span>
+            {currentBooking ? (
+              <>
+                <span className="font-semibold">{currentBooking.purpose}</span>
+                {currentBooking.bookingType && (
+                  <span className="text-rose-700"> &middot; {currentBooking.bookingType} in Progress</span>
+                )}
+                {currentBooking.user?.name && (
+                  <span className="text-rose-700"> &middot; {currentBooking.user.name}</span>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">
+                  {activeExamSession.examType === 'Custom'
+                    ? 'Custom Exam'
+                    : activeExamSession.examType || 'Written Exam'}{' '}
+                  in Progress
+                </span>
+                {activeExamSession.moduleCode && (
+                  <span className="font-mono text-rose-700">
+                    {' '}
+                    &middot; {activeExamSession.moduleCode}
+                  </span>
+                )}
+              </>
             )}
           </div>
           {timeRemainingInfo && (
-            <span className="font-mono font-semibold text-rose-800">
-              Remaining: {timeRemainingInfo.formatted}
+            <span className="font-mono font-semibold text-rose-800 shrink-0">
+              Ends {timeRemainingInfo.endsAt} &middot; Remaining: {timeRemainingInfo.formatted}
             </span>
           )}
         </div>
@@ -405,6 +435,21 @@ export const SeatMap = ({
               ) : (
                 hoveredSeat.seat.occupant.purpose
               )}
+            </div>
+          )}
+
+          {hoveredSeat.seat.occupant.examStartTime && hoveredSeat.seat.occupant.examEndTime && (
+            <div className="text-[10px] font-mono text-slate-500 mt-1">
+              {hoveredSeat.seat.occupant.examType || 'Exam'} &middot;{' '}
+              {new Date(hoveredSeat.seat.occupant.examStartTime).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}{' '}
+              –{' '}
+              {new Date(hoveredSeat.seat.occupant.examEndTime).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
             </div>
           )}
 

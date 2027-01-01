@@ -22,7 +22,14 @@ export const formatRoomType = (type) => {
 export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCancelled }) => {
   const { user } = useAuth();
   const [isCancelling, setIsCancelling] = useState(false);
-  const { room, isOccupied, currentBooking, nextBooking, examAttendance } = roomData;
+  const {
+    room,
+    isOccupied,
+    currentBooking,
+    nextBooking,
+    activeExamSession,
+    examAttendance
+  } = roomData;
 
   const isMyActiveBooking =
     currentBooking &&
@@ -134,7 +141,48 @@ export const RoomCard = ({ roomData, onBookClick, onViewSeatsClick, onSessionCan
           </div>
         )}
 
-        {!currentBooking && nextBooking && (
+        {!currentBooking && activeExamSession && (
+          <div className="p-3 rounded-md bg-rose-50/60 border border-rose-200 space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-rose-900 truncate">
+                {activeExamSession.examType === 'Custom'
+                  ? 'Custom Exam'
+                  : activeExamSession.examType || 'Written Exam'}{' '}
+                in Progress
+              </span>
+              {activeExamSession.moduleCode && (
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-800 shrink-0">
+                  {activeExamSession.moduleCode}
+                </span>
+              )}
+            </div>
+            {activeExamSession.endTime && (
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-600">
+                <span>
+                  {activeExamSession.startTime
+                    ? `${new Date(activeExamSession.startTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })} – `
+                    : ''}
+                  {new Date(activeExamSession.endTime).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
+                <span className="text-rose-800 font-semibold">
+                  Ends{' '}
+                  {new Date(activeExamSession.endTime).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!currentBooking && !activeExamSession && nextBooking && (
           <div className="p-2.5 rounded-md bg-amber-50/60 border border-amber-200 text-xs flex items-center justify-between">
             <span className="truncate text-slate-700 pr-2">
               Upcoming: <strong className="font-medium text-slate-900">{nextBooking.purpose}</strong>

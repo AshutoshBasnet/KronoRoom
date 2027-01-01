@@ -129,13 +129,21 @@ export const getLiveStatus = async (req, res, next) => {
         });
 
         // Fetch exam candidates assigned to this venue
+        // Only candidates within their active exam time slot (or legacy records without a time slot) occupy seats live
         const roomCandidates = await ExamCandidate.find({ examRoom: room.roomNumber });
-        const presentCandidates = roomCandidates.filter(
+        const activeSlotCandidates = roomCandidates.filter((c) => {
+          if (!c.examStartTime || !c.examEndTime) return true;
+          const start = new Date(c.examStartTime);
+          const end = new Date(c.examEndTime);
+          return start <= now && end > now;
+        });
+
+        const presentCandidates = activeSlotCandidates.filter(
           (c) => c.attendanceStatus === 'Present' || c.attendanceStatus === 'Late'
         );
-        const absentCount = roomCandidates.filter((c) => c.attendanceStatus === 'Absent').length;
-        const pendingCount = roomCandidates.filter((c) => c.attendanceStatus === 'Pending').length;
-        const lateCount = roomCandidates.filter((c) => c.attendanceStatus === 'Late').length;
+        const absentCount = activeSlotCandidates.filter((c) => c.attendanceStatus === 'Absent').length;
+        const pendingCount = activeSlotCandidates.filter((c) => c.attendanceStatus === 'Pending').length;
+        const lateCount = activeSlotCandidates.filter((c) => c.attendanceStatus === 'Late').length;
 
         // Add present/late exam candidate seats into occupiedSeatsSet and seatOccupants
         presentCandidates.forEach((c) => {
@@ -149,11 +157,28 @@ export const getLiveStatus = async (req, res, next) => {
               moduleCode: c.moduleCode,
               status: c.attendanceStatus,
               notes: c.notes || '',
+              examType: c.examType || 'Written Exam',
+              examStartTime: c.examStartTime || null,
+              examEndTime: c.examEndTime || null,
               checkedInAt: c.checkedInAt || null,
               source: 'exam'
             };
           }
         });
+
+        const timedCandidate =
+          activeSlotCandidates.find((c) => c.examStartTime && c.examEndTime) ||
+          activeSlotCandidates[0] ||
+          null;
+        const activeExamSession =
+          timedCandidate && (presentCandidates.length > 0 || (timedCandidate.examStartTime && timedCandidate.examEndTime))
+            ? {
+                examType: timedCandidate.examType || 'Written Exam',
+                moduleCode: timedCandidate.moduleCode || null,
+                startTime: timedCandidate.examStartTime || null,
+                endTime: timedCandidate.examEndTime || null
+              }
+            : null;
 
         const occupiedSeats = Array.from(occupiedSeatsSet);
         const reservedSeats = Array.from(reservedSeatsSet);
@@ -169,9 +194,10 @@ export const getLiveStatus = async (req, res, next) => {
           availableSeatsCount: isFullRoomOccupied
             ? 0
             : Math.max(0, room.capacity - occupiedSeats.length),
+          activeExamSession,
           examAttendance: {
-            assigned: roomCandidates.length,
-            present: roomCandidates.filter((c) => c.attendanceStatus === 'Present').length,
+            assigned: activeSlotCandidates.length,
+            present: activeSlotCandidates.filter((c) => c.attendanceStatus === 'Present').length,
             late: lateCount,
             absent: absentCount,
             pending: pendingCount
