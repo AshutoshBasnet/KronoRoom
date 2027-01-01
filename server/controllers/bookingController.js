@@ -63,9 +63,23 @@ export const createBooking = async (req, res, next) => {
       });
     }
 
-    // 3. Role Constraints
-    const durationMinutes = (end.getTime() - start.getTime()) / (1000 * 60);
+    // 3. Exam Duration & Role Constraints
+    const durationMinutes = Math.round((end.getTime() - start.getTime()) / (1000 * 60));
     const advanceDays = (start.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+
+    if (bookingType === 'Class Test' && durationMinutes !== 60) {
+      return res.status(400).json({
+        success: false,
+        message: 'Class Test duration must be exactly 1 hour (60 minutes)'
+      });
+    }
+
+    if (bookingType === 'Written Exam' && durationMinutes !== 120) {
+      return res.status(400).json({
+        success: false,
+        message: 'Written Exam duration must be exactly 2 hours (120 minutes)'
+      });
+    }
 
     if (userRole === 'student') {
       // Max 2 hours per session

@@ -11,6 +11,11 @@ const getDeviceCurrentTime = () => {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 };
 
+const EXAM_FIXED_DURATIONS = {
+  'Class Test': 60,
+  'Written Exam': 120
+};
+
 const getCalculatedEndTime = (startTimeStr, durationMinutes = 120) => {
   if (!startTimeStr) return '11:00';
   const [h, m] = startTimeStr.split(':').map(Number);
@@ -40,7 +45,7 @@ export const BookingModal = ({
   const [endTime, setEndTime] = useState(() => getCalculatedEndTime(getDeviceCurrentTime(), 120));
   const [purpose, setPurpose] = useState('');
   const [bookingType, setBookingType] = useState(
-    user?.role === 'student' ? 'Study Session' : 'Regular Class'
+    user?.role === 'student' ? 'Study Session' : 'Written Exam'
   );
   const [bookingScope, setBookingScope] = useState('seats');
   const [selectedSeats, setSelectedSeats] = useState([]);
@@ -67,11 +72,13 @@ export const BookingModal = ({
       setBookingScope('seats');
       setShowSeatMap(true);
 
+      const defaultType = user?.role === 'student' ? 'Study Session' : 'Written Exam';
+      const defaultDuration = EXAM_FIXED_DURATIONS[defaultType] || 120;
       const nowTime = getDeviceCurrentTime();
       setStartTime(nowTime);
-      setEndTime(getCalculatedEndTime(nowTime, 120));
+      setEndTime(getCalculatedEndTime(nowTime, defaultDuration));
       setDate(format(new Date(), 'yyyy-MM-dd'));
-      setBookingType(user?.role === 'student' ? 'Study Session' : 'Regular Class');
+      setBookingType(defaultType);
     }
   }, [isOpen, initialSeat, user]);
 
@@ -95,10 +102,20 @@ export const BookingModal = ({
     return { isValid: !isExceeded, totalMin, hours, label, isExceeded };
   }, [startTime, endTime, user?.role]);
 
+  const fixedDurationMinutes = EXAM_FIXED_DURATIONS[bookingType] || null;
+
   const handleStartTimeChange = (newStartTime) => {
     setStartTime(newStartTime);
     if (newStartTime) {
-      setEndTime(getCalculatedEndTime(newStartTime, 120));
+      setEndTime(getCalculatedEndTime(newStartTime, fixedDurationMinutes || 120));
+    }
+  };
+
+  const handleBookingTypeChange = (newType) => {
+    setBookingType(newType);
+    const fixedMins = EXAM_FIXED_DURATIONS[newType];
+    if (fixedMins && startTime) {
+      setEndTime(getCalculatedEndTime(startTime, fixedMins));
     }
   };
 
@@ -244,18 +261,33 @@ export const BookingModal = ({
                 {durationInfo && (
                   <span
                     className={`font-mono text-[11px] ${
-                      durationInfo.isValid ? 'text-slate-500' : 'text-rose-700 font-semibold'
+                      !durationInfo.isValid
+                        ? 'text-rose-700 font-semibold'
+                        : fixedDurationMinutes
+                        ? 'text-[#1E3A8A] font-semibold'
+                        : 'text-slate-500'
                     }`}
                   >
-                    {durationInfo.isValid ? durationInfo.label : 'Invalid'}
+                    {!durationInfo.isValid
+                      ? 'Invalid'
+                      : fixedDurationMinutes
+                      ? `Fixed ${durationInfo.label}`
+                      : durationInfo.label}
                   </span>
                 )}
               </div>
               <input
                 type="time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-700"
+                readOnly={!!fixedDurationMinutes}
+                onChange={(e) => {
+                  if (!fixedDurationMinutes) setEndTime(e.target.value);
+                }}
+                className={`w-full border rounded-md px-3 py-2 text-xs font-mono focus:outline-none ${
+                  fixedDurationMinutes
+                    ? 'bg-slate-50 border-slate-200 text-slate-600 cursor-not-allowed'
+                    : 'bg-white border-slate-300 text-slate-900 focus:border-blue-700'
+                }`}
                 required
               />
             </div>
@@ -267,10 +299,11 @@ export const BookingModal = ({
               <label className="block font-medium text-slate-700 mb-1">Session Category</label>
               <select
                 value={bookingType}
-                onChange={(e) => setBookingType(e.target.value)}
+                onChange={(e) => handleBookingTypeChange(e.target.value)}
                 className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
               >
-                <option value="Regular Class">Examination Sitting / Lab Practical</option>
+                <option value="Class Test">Class Test (1 Hour)</option>
+                <option value="Written Exam">Written Exam (2 Hours)</option>
                 <option value="Study Session">Supervised Study Session</option>
                 <option value="Ad-hoc Booking">Ad-hoc Allocation</option>
                 {user?.role === 'admin' && <option value="Maintenance">Venue Maintenance</option>}

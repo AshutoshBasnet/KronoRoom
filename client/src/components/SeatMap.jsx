@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Check, MapPin } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export const SeatMap = ({
   room,
@@ -16,6 +17,8 @@ export const SeatMap = ({
   interactive = true,
   allowMultiple = true
 }) => {
+  const { user } = useAuth();
+  const isStaff = user?.role === 'admin' || user?.role === 'teacher';
   const capacity = room?.capacity || 30;
   const roomType = room?.type || 'written_exam_hall';
   const [now, setNow] = useState(() => new Date());
@@ -402,6 +405,12 @@ export const SeatMap = ({
               ) : (
                 hoveredSeat.seat.occupant.purpose
               )}
+            </div>
+          )}
+
+          {isStaff && hoveredSeat.seat.occupant.notes && (
+            <div className="mt-1.5 px-2 py-1 rounded bg-amber-50 border border-amber-200 text-[10px] text-amber-900 leading-snug">
+              <span className="font-semibold">Note:</span> {hoveredSeat.seat.occupant.notes}
             </div>
           )}
         </div>

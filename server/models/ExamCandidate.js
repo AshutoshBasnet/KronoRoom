@@ -68,6 +68,11 @@ const examCandidateSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true
+    },
+    source: {
+      type: String,
+      enum: ['excel', 'manual', 'seed'],
+      default: 'manual'
     }
   },
   {

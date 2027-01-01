@@ -148,6 +148,7 @@ export const getLiveStatus = async (req, res, next) => {
               email: c.email,
               moduleCode: c.moduleCode,
               status: c.attendanceStatus,
+              notes: c.notes || '',
               checkedInAt: c.checkedInAt || null,
               source: 'exam'
             };

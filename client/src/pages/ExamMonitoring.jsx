@@ -10,7 +10,8 @@ import {
   AlertCircle,
   X,
   RefreshCw,
-  MapPin
+  MapPin,
+  MessageSquareText
 } from 'lucide-react';
 import api from '../utils/api';
 import socket from '../utils/socket';
@@ -22,6 +23,14 @@ const STATUS_BADGES = {
   Absent: 'bg-rose-50 text-rose-800 border-rose-200',
   Pending: 'bg-slate-100 text-slate-700 border-slate-200'
 };
+
+const QUICK_INCIDENT_TAGS = [
+  'Suspected cheating',
+  'Unauthorized device / phone',
+  'Talking / disturbance',
+  'Late arrival warning',
+  'Washroom break'
+];
 
 export const ExamMonitoring = () => {
   const { user } = useAuth();
@@ -41,6 +50,7 @@ export const ExamMonitoring = () => {
   const [toast, setToast] = useState(null);
   const [importErrors, setImportErrors] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDeletingImported, setIsDeletingImported] = useState(false);
 
   // Manual Add / Edit Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -56,6 +66,11 @@ export const ExamMonitoring = () => {
   });
   const [formError, setFormError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  // Invigilator Incident Note Modal
+  const [noteCandidate, setNoteCandidate] = useState(null);
+  const [noteText, setNoteText] = useState('');
+  const [isSavingNote, setIsSavingNote] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -254,6 +269,67 @@ export const ExamMonitoring = () => {
     }
   };
 
+  const openNoteModal = (cand) => {
+    setNoteCandidate(cand);
+    setNoteText(cand.notes || '');
+  };
+
+  const handleAppendTag = (tag) => {
+    setNoteText((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return tag;
+      if (trimmed.toLowerCase().includes(tag.toLowerCase())) return trimmed;
+      return `${trimmed}; ${tag}`;
+    });
+  };
+
+  const handleSaveNote = async (e) => {
+    e.preventDefault();
+    if (!noteCandidate) return;
+    setIsSavingNote(true);
+    try {
+      const { data } = await api.patch(`/exams/candidates/${noteCandidate._id}/attendance`, {
+        notes: noteText.trim()
+      });
+      if (data.success) {
+        showToast(data.message, 'success');
+        setNoteCandidate(null);
+        setNoteText('');
+        fetchExamData();
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to save invigilator note.', 'error');
+    } finally {
+      setIsSavingNote(false);
+    }
+  };
+
+  const handleDeleteImported = async () => {
+    if (
+      !window.confirm(
+        'Delete all candidate records added through Excel import? Manually added records will be kept.'
+      )
+    ) {
+      return;
+    }
+
+    setIsDeletingImported(true);
+    try {
+      const { data } = await api.delete('/exams/candidates/imported');
+      if (data.success) {
+        setSearch('');
+        setRoomFilter('all');
+        setStatusFilter('all');
+        showToast(data.message, 'success');
+        fetchExamData();
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to delete imported records.', 'error');
+    } finally {
+      setIsDeletingImported(false);
+    }
+  };
+
   const handleDeleteCandidate = async (cand) => {
     if (!window.confirm(`Remove ${cand.fullName} (${cand.lmuId}) from the exam roster?`)) return;
     try {
@@ -356,6 +432,18 @@ export const ExamMonitoring = () => {
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Register</span>
+            </button>
+          )}
+
+          {isInvigilator && (
+            <button
+              onClick={handleDeleteImported}
+              disabled={isDeletingImported || summary.total === 0}
+              className="krono-btn text-xs border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Delete all records imported from Excel"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isDeletingImported ? 'Deleting...' : 'Delete Imported'}</span>
             </button>
           )}
         </div>
@@ -495,7 +583,9 @@ export const ExamMonitoring = () => {
                 <th className="py-2.5 px-4 font-semibold">Venue &amp; Seat</th>
                 <th className="py-2.5 px-4 font-semibold">Status</th>
                 {isInvigilator && <th className="py-2.5 px-4 font-semibold">Mark Attendance</th>}
-                {isAdmin && <th className="py-2.5 px-4 font-semibold text-right">Actions</th>}
+                {isInvigilator && (
+                  <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs bg-white">
@@ -520,6 +610,17 @@ export const ExamMonitoring = () => {
                     <td className="py-3 px-4">
                       <div className="font-medium text-slate-900">{cand.fullName}</div>
                       <div className="text-[11px] text-slate-500">{cand.email}</div>
+                      {isInvigilator && cand.notes && (
+                        <button
+                          type="button"
+                          onClick={() => openNoteModal(cand)}
+                          className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900 hover:bg-amber-100 cursor-pointer max-w-xs truncate"
+                          title={cand.notes}
+                        >
+                          <MessageSquareText className="w-3 h-3 text-amber-700 shrink-0" />
+                          <span className="truncate">{cand.notes}</span>
+                        </button>
+                      )}
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-700">{cand.moduleCode}</td>
                     <td className="py-3 px-4">
@@ -562,16 +663,29 @@ export const ExamMonitoring = () => {
                         </div>
                       </td>
                     )}
-                    {isAdmin && (
+                    {isInvigilator && (
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
-                            onClick={() => openEditModal(cand)}
-                            className="p-1.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
-                            title="Edit candidate"
+                            onClick={() => openNoteModal(cand)}
+                            className={`p-1.5 rounded cursor-pointer transition-colors ${
+                              cand.notes
+                                ? 'text-amber-700 bg-amber-50 hover:bg-amber-100'
+                                : 'text-slate-500 hover:text-[#1E3A8A] hover:bg-blue-50'
+                            }`}
+                            title={cand.notes ? `Edit note: ${cand.notes}` : 'Add invigilator note'}
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <MessageSquareText className="w-3.5 h-3.5" />
                           </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => openEditModal(cand)}
+                              className="p-1.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                              title="Edit candidate"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             onClick={() => handleDeleteCandidate(cand)}
                             className="p-1.5 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
@@ -589,6 +703,97 @@ export const ExamMonitoring = () => {
           </table>
         </div>
       </div>
+
+      {/* Invigilator Incident Note Modal */}
+      {noteCandidate && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setNoteCandidate(null);
+          }}
+        >
+          <div className="krono-modal max-w-md w-full rounded-lg p-6 space-y-4">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Invigilator Incident Note</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {noteCandidate.fullName} &middot;{' '}
+                  <span className="font-mono">
+                    {noteCandidate.lmuId} ({noteCandidate.examRoom} · {noteCandidate.seatNumber})
+                  </span>
+                </p>
+              </div>
+              <button
+                onClick={() => setNoteCandidate(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveNote} className="space-y-3 text-xs">
+              <div>
+                <span className="block text-slate-600 font-medium mb-1.5">Quick incident tags</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_INCIDENT_TAGS.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => handleAppendTag(tag)}
+                      className="px-2 py-1 rounded border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 text-[11px] font-medium cursor-pointer"
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 mb-1 font-medium">
+                  Notes (confidential to Invigilators &amp; Student Services)
+                </label>
+                <textarea
+                  rows={4}
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  placeholder="Describe any incident, warning, suspected misconduct, or special observation..."
+                  className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700 resize-none"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                {noteText.trim() ? (
+                  <button
+                    type="button"
+                    onClick={() => setNoteText('')}
+                    className="text-xs font-medium text-rose-700 hover:underline cursor-pointer"
+                  >
+                    Clear Note
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNoteCandidate(null)}
+                    className="krono-btn krono-btn-ghost text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingNote}
+                    className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
+                  >
+                    {isSavingNote ? 'Saving...' : 'Save Note'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit Candidate Modal */}
       {isModalOpen && (

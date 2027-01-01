@@ -27,7 +27,7 @@ const bookingSchema = new mongoose.Schema(
     },
     bookingType: {
       type: String,
-      enum: ['Regular Class', 'Ad-hoc Booking', 'Study Session', 'Maintenance'],
+      enum: ['Class Test', 'Written Exam', 'Regular Class', 'Ad-hoc Booking', 'Study Session', 'Maintenance'],
       default: 'Study Session'
     },
     status: {

@@ -9,6 +9,7 @@ import {
   createCandidate,
   updateCandidate,
   markAttendance,
+  deleteImportedCandidates,
   deleteCandidate
 } from '../controllers/examController.js';
 import { protect } from '../middleware/authMiddleware.js';
@@ -43,7 +44,13 @@ router.get('/export', protect, requireRole(['admin', 'teacher']), exportAttendan
 router.post('/import', protect, requireRole(['admin', 'teacher']), upload.single('file'), importCandidatesExcel);
 router.post('/candidates', protect, requireRole('admin'), createCandidate);
 router.put('/candidates/:id', protect, requireRole('admin'), updateCandidate);
-router.delete('/candidates/:id', protect, requireRole('admin'), deleteCandidate);
+router.delete(
+  '/candidates/imported',
+  protect,
+  requireRole(['admin', 'teacher']),
+  deleteImportedCandidates
+);
+router.delete('/candidates/:id', protect, requireRole(['admin', 'teacher']), deleteCandidate);
 router.patch(
   '/candidates/:id/attendance',
   protect,

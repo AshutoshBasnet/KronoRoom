@@ -34,7 +34,7 @@ export async function autoSeedIfEmpty() {
     // 1. Create Users (RBAC: Student Services Admin, Invigilator/Faculty, Student)
     const users = await User.insertMany([
       {
-        name: 'Student Services Admin',
+        name: 'Student Service',
         email: 'admin@londonmet.ac.uk',
         passwordHash,
         idCardNumber: 'SS-ADM-001',
@@ -42,10 +42,18 @@ export async function autoSeedIfEmpty() {
         department: 'Student Services — Examination Office'
       },
       {
-        name: 'Subigyan Adhikari (Invigilator)',
-        email: 's.adhikari@londonmet.ac.uk',
+        name: 'Ussan Shrestha',
+        email: 'u.shrestha@londonmet.ac.uk',
         passwordHash,
         idCardNumber: 'LM-INV-101',
+        role: 'teacher',
+        department: 'Computing & Engineering'
+      },
+      {
+        name: 'Ayush Pandey',
+        email: 'a.pandey@londonmet.ac.uk',
+        passwordHash,
+        idCardNumber: 'LM-INV-102',
         role: 'teacher',
         department: 'Computing & Engineering'
       },

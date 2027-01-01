@@ -158,20 +158,30 @@ export const FacultyLogin = () => {
                 <span>Demo accounts</span>
                 <span className="font-mono">PW: Password123</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-3 gap-2 text-xs">
                 <button
                   type="button"
-                  onClick={() => handleDemoFill('s.adhikari@londonmet.ac.uk', 'LM-INV-101')}
-                  className="px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer truncate"
+                  onClick={() => handleDemoFill('u.shrestha@londonmet.ac.uk', 'LM-INV-101')}
+                  className="px-2 py-1.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer truncate"
+                  title="Ussan Shrestha (Invigilator)"
                 >
-                  Invigilator (Subigyan)
+                  Ussan Shrestha
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoFill('a.pandey@londonmet.ac.uk', 'LM-INV-102')}
+                  className="px-2 py-1.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer truncate"
+                  title="Ayush Pandey (Invigilator)"
+                >
+                  Ayush Pandey
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDemoFill('admin@londonmet.ac.uk', 'SS-ADM-001')}
-                  className="px-2.5 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 font-semibold cursor-pointer truncate"
+                  className="px-2 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 font-semibold cursor-pointer truncate"
+                  title="Student Service (Admin)"
                 >
-                  Student Services Admin
+                  Student Service
                 </button>
               </div>
             </div>

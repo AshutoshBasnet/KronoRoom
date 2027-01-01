@@ -104,9 +104,15 @@ export const getCandidates = async (req, res, next) => {
       }
     }
 
-    const candidates = await ExamCandidate.find(query)
+    const candidateQuery = ExamCandidate.find(query)
       .populate('markedBy', 'name role')
       .sort({ examRoom: 1, seatNumber: 1 });
+
+    if (req.user.role === 'student') {
+      candidateQuery.select('-notes');
+    }
+
+    const candidates = await candidateQuery;
 
     const summary = {
       total: candidates.length,
@@ -382,6 +388,7 @@ export const importCandidatesExcel = async (req, res, next) => {
         existing.examRoom = rec.examRoom;
         existing.seatNumber = rec.seatNumber;
         existing.attendanceStatus = rec.attendanceStatus;
+        existing.source = 'excel';
         if (rec.attendanceStatus === 'Present' || rec.attendanceStatus === 'Late') {
           existing.checkedInAt = existing.checkedInAt || new Date();
           existing.markedBy = req.user._id;
@@ -391,6 +398,7 @@ export const importCandidatesExcel = async (req, res, next) => {
       } else {
         await ExamCandidate.create({
           ...rec,
+          source: 'excel',
           checkedInAt:
             rec.attendanceStatus === 'Present' || rec.attendanceStatus === 'Late'
               ? new Date()
@@ -542,8 +550,17 @@ export const updateCandidate = async (req, res, next) => {
 export const markAttendance = async (req, res, next) => {
   try {
     const { attendanceStatus, notes } = req.body;
+    const hasStatus = attendanceStatus !== undefined;
+    const hasNotes = typeof notes === 'string';
 
-    if (!ATTENDANCE_STATUSES.includes(attendanceStatus)) {
+    if (!hasStatus && !hasNotes) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provide attendanceStatus or notes to update.'
+      });
+    }
+
+    if (hasStatus && !ATTENDANCE_STATUSES.includes(attendanceStatus)) {
       return res.status(400).json({
         success: false,
         message: `Invalid status. Allowed: ${ATTENDANCE_STATUSES.join(', ')}`
@@ -555,12 +572,14 @@ export const markAttendance = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Candidate not found' });
     }
 
-    candidate.attendanceStatus = attendanceStatus;
+    if (hasStatus) {
+      candidate.attendanceStatus = attendanceStatus;
+      candidate.checkedInAt =
+        attendanceStatus === 'Present' || attendanceStatus === 'Late' ? new Date() : null;
+    }
     candidate.markedBy = req.user._id;
-    candidate.checkedInAt =
-      attendanceStatus === 'Present' || attendanceStatus === 'Late' ? new Date() : null;
-    if (typeof notes === 'string') {
-      candidate.notes = notes;
+    if (hasNotes) {
+      candidate.notes = notes.trim();
     }
 
     await candidate.save();
@@ -571,13 +590,45 @@ export const markAttendance = async (req, res, next) => {
       fullName: candidate.fullName,
       examRoom: candidate.examRoom,
       seatNumber: candidate.seatNumber,
-      attendanceStatus: candidate.attendanceStatus
+      attendanceStatus: candidate.attendanceStatus,
+      notes: candidate.notes
     });
 
     return res.status(200).json({
       success: true,
-      message: `${candidate.fullName} marked as ${attendanceStatus}.`,
+      message: hasStatus
+        ? `${candidate.fullName} marked as ${attendanceStatus}.`
+        : candidate.notes
+        ? `Invigilator note saved for ${candidate.fullName}.`
+        : `Invigilator note cleared for ${candidate.fullName}.`,
       candidate
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete all Excel-imported exam candidate records
+// @route   DELETE /api/exams/candidates/imported
+// @access  Private (admin, teacher)
+export const deleteImportedCandidates = async (req, res, next) => {
+  try {
+    const result = await ExamCandidate.deleteMany({
+      $or: [{ source: 'excel' }, { source: { $exists: false } }]
+    });
+
+    emitEvent('exam:updated', {
+      action: 'deleted_imported',
+      deletedCount: result.deletedCount
+    });
+
+    return res.status(200).json({
+      success: true,
+      deletedCount: result.deletedCount,
+      message:
+        result.deletedCount > 0
+          ? `Deleted ${result.deletedCount} Excel-imported record(s).`
+          : 'No Excel-imported records found to delete.'
     });
   } catch (error) {
     next(error);
@@ -586,7 +637,7 @@ export const markAttendance = async (req, res, next) => {
 
 // @desc    Delete an exam candidate record
 // @route   DELETE /api/exams/candidates/:id
-// @access  Private (admin)
+// @access  Private (admin, teacher)
 export const deleteCandidate = async (req, res, next) => {
   try {
     const candidate = await ExamCandidate.findByIdAndDelete(req.params.id);

@@ -25,14 +25,14 @@ export const SeatLayoutModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="krono-modal max-w-4xl w-full rounded-lg p-6 text-slate-900 relative my-6 space-y-5">
+      <div className="krono-modal max-w-4xl w-full max-h-[90vh] rounded-lg p-5 sm:p-6 text-slate-900 relative flex flex-col gap-4">
         {/* Header */}
-        <div className="flex items-start justify-between pb-4 border-b border-slate-200">
+        <div className="flex items-start justify-between pb-3 border-b border-slate-200 shrink-0">
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h3 className="text-lg font-bold font-mono text-slate-900">{room.roomNumber}</h3>
@@ -59,22 +59,24 @@ export const SeatLayoutModal = ({
           </button>
         </div>
 
-        <SeatMap
-          room={room}
-          isOccupied={isOccupied}
-          isFullRoomOccupied={roomData?.isFullRoomOccupied || false}
-          occupiedSeats={roomData?.occupiedSeats || []}
-          seatOccupants={roomData?.seatOccupants || {}}
-          reservedSeats={roomData?.reservedSeats || []}
-          currentBooking={currentBooking}
-          selectedSeats={selectedSeats}
-          highlightedSeat={highlightedSeat}
-          onSelectSeat={setSelectedSeats}
-          interactive={true}
-          allowMultiple={true}
-        />
+        <div className="overflow-y-auto flex-1 pr-1 min-h-0">
+          <SeatMap
+            room={room}
+            isOccupied={isOccupied}
+            isFullRoomOccupied={roomData?.isFullRoomOccupied || false}
+            occupiedSeats={roomData?.occupiedSeats || []}
+            seatOccupants={roomData?.seatOccupants || {}}
+            reservedSeats={roomData?.reservedSeats || []}
+            currentBooking={currentBooking}
+            selectedSeats={selectedSeats}
+            highlightedSeat={highlightedSeat}
+            onSelectSeat={setSelectedSeats}
+            interactive={true}
+            allowMultiple={true}
+          />
+        </div>
 
-        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-600">
             {selectedSeats.length > 0 ? (
               <span>
