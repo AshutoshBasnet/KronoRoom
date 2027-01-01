@@ -3,7 +3,13 @@ import { X } from 'lucide-react';
 import SeatMap from './SeatMap';
 import { formatRoomType } from './RoomCard';
 
-export const SeatLayoutModal = ({ isOpen, onClose, roomData, onBookRoom }) => {
+export const SeatLayoutModal = ({
+  isOpen,
+  onClose,
+  roomData,
+  highlightedSeat = null,
+  onBookRoom
+}) => {
   const [selectedSeats, setSelectedSeats] = useState([]);
 
   if (!isOpen || !roomData) return null;
@@ -58,9 +64,11 @@ export const SeatLayoutModal = ({ isOpen, onClose, roomData, onBookRoom }) => {
           isOccupied={isOccupied}
           isFullRoomOccupied={roomData?.isFullRoomOccupied || false}
           occupiedSeats={roomData?.occupiedSeats || []}
+          seatOccupants={roomData?.seatOccupants || {}}
           reservedSeats={roomData?.reservedSeats || []}
           currentBooking={currentBooking}
           selectedSeats={selectedSeats}
+          highlightedSeat={highlightedSeat}
           onSelectSeat={setSelectedSeats}
           interactive={true}
           allowMultiple={true}

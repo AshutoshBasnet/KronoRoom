@@ -179,16 +179,26 @@ export const getExamSummary = async (req, res, next) => {
 
 // @desc    Download standardized Excel template (.xlsx)
 // @route   GET /api/exams/template
-// @access  Private (admin)
+// @access  Private (admin, teacher)
 export const downloadExcelTemplate = async (req, res, next) => {
   try {
+    const activeRooms = await Room.find({ isActive: true }).sort({ roomNumber: 1 });
+    const hallRoom =
+      activeRooms.find((r) => r.type !== 'computer_lab')?.roomNumber ||
+      activeRooms[0]?.roomNumber ||
+      'AB-101';
+    const labRoom =
+      activeRooms.find((r) => r.type === 'computer_lab')?.roomNumber ||
+      activeRooms[1]?.roomNumber ||
+      hallRoom;
+
     const sampleRows = [
       {
         LMU_ID: '23049036',
         Full_Name: 'Ashutosh Basnet',
         Email: 'np01cp4a230190@islingtoncollege.edu.np',
         Module_Code: 'CS6P05NI',
-        Exam_Room: 'AB-101',
+        Exam_Room: hallRoom,
         Seat_Number: 'S-01',
         Attendance_Status: 'Pending'
       },
@@ -197,8 +207,8 @@ export const downloadExcelTemplate = async (req, res, next) => {
         Full_Name: 'Sample Lab Student',
         Email: 'sample.student@islingtoncollege.edu.np',
         Module_Code: 'CS5053NI',
-        Exam_Room: 'LAB-01',
-        Seat_Number: 'PC-05',
+        Exam_Room: labRoom,
+        Seat_Number: labRoom.startsWith('LAB') ? 'PC-05' : 'S-02',
         Attendance_Status: 'Pending'
       }
     ];

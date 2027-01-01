@@ -1,15 +1,17 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Check } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { Check, MapPin } from 'lucide-react';
 
 export const SeatMap = ({
   room,
   isOccupied = false,
   isFullRoomOccupied = false,
   occupiedSeats = [],
+  seatOccupants = {},
   reservedSeats = [],
   currentBooking = null,
   selectedSeats: selectedSeatsProp = [],
   selectedSeat = null,
+  highlightedSeat = null,
   onSelectSeat,
   interactive = true,
   allowMultiple = true
@@ -17,6 +19,19 @@ export const SeatMap = ({
   const capacity = room?.capacity || 30;
   const roomType = room?.type || 'written_exam_hall';
   const [now, setNow] = useState(() => new Date());
+  const [hoveredSeat, setHoveredSeat] = useState(null);
+  const highlightedSeatRef = useRef(null);
+  const highlightedUpper = highlightedSeat ? String(highlightedSeat).trim().toUpperCase() : null;
+
+  useEffect(() => {
+    if (highlightedUpper && highlightedSeatRef.current) {
+      highlightedSeatRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+        inline: 'center'
+      });
+    }
+  }, [highlightedUpper, room?.roomNumber]);
 
   useEffect(() => {
     if (!currentBooking?.endTime) return;
@@ -63,6 +78,10 @@ export const SeatMap = ({
 
     const occupiedUpper = new Set((occupiedSeats || []).map((s) => String(s).toUpperCase()));
     const reservedUpper = new Set((reservedSeats || []).map((s) => String(s).toUpperCase()));
+    const occupantsUpper = {};
+    Object.entries(seatOccupants || {}).forEach(([k, v]) => {
+      occupantsUpper[String(k).trim().toUpperCase()] = v;
+    });
 
     let seatCounter = 1;
     for (let r = 0; r < totalRows; r++) {
@@ -87,10 +106,25 @@ export const SeatMap = ({
           isSeatReserved = true;
         }
 
+        const occupant = isSeatOccupied
+          ? occupantsUpper[seatId] ||
+            occupantsUpper[legacyAlias] ||
+            (isFullRoomOccupied && currentBooking?.user?.name
+              ? {
+                  name: currentBooking.user.name,
+                  idCardNumber: currentBooking.user.idCardNumber || null,
+                  department: currentBooking.user.department || null,
+                  purpose: currentBooking.purpose || null,
+                  source: 'booking'
+                }
+              : null)
+          : null;
+
         seatsInRow.push({
           id: seatId,
           row: rowLetter,
-          status: isSeatOccupied ? 'occupied' : isSeatReserved ? 'reserved' : 'available'
+          status: isSeatOccupied ? 'occupied' : isSeatReserved ? 'reserved' : 'available',
+          occupant
         });
 
         seatCounter++;
@@ -100,7 +134,7 @@ export const SeatMap = ({
     }
 
     return rows;
-  }, [capacity, roomType, isFullRoomOccupied, occupiedSeats, reservedSeats]);
+  }, [capacity, roomType, isFullRoomOccupied, occupiedSeats, seatOccupants, reservedSeats, currentBooking]);
 
   const activeSelectedSeats = useMemo(() => {
     const availableSet = new Set();
@@ -147,6 +181,22 @@ export const SeatMap = ({
 
   return (
     <div className="space-y-4 select-none">
+      {/* Assigned Seat Spotlight Banner */}
+      {highlightedUpper && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md bg-blue-50 border border-blue-200 text-xs text-[#1E3A8A]">
+          <div className="inline-flex items-center gap-2 font-medium">
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span>
+              Assigned Examination Seat:{' '}
+              <strong className="font-mono font-bold">
+                {room?.roomNumber} &middot; {highlightedUpper}
+              </strong>
+            </span>
+          </div>
+          <span className="text-[11px] text-blue-700 font-medium">Highlighted below</span>
+        </div>
+      )}
+
       {/* Active Session Banner */}
       {isOccupied && currentBooking && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-900">
@@ -223,17 +273,56 @@ export const SeatMap = ({
                 deskClass = 'bg-[#1E3A8A] text-white border-[#1E3A8A] cursor-pointer';
               }
 
+              const occupantName = seat.occupant?.name?.trim() || '';
+              const shortOccupantLabel = occupantName ? occupantName.split(/\s+/)[0] : seat.id;
+
+              const handleMouseEnter = (e) => {
+                if (!isSeatOccupied || !occupantName) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const showBelow = rect.top < 150;
+                setHoveredSeat({
+                  seat,
+                  x: rect.left + rect.width / 2,
+                  y: showBelow ? rect.bottom + 8 : rect.top - 8,
+                  showBelow
+                });
+              };
+
+              const handleMouseLeave = () => {
+                if (hoveredSeat?.seat?.id === seat.id) {
+                  setHoveredSeat(null);
+                }
+              };
+
+              const isHighlighted = highlightedUpper && seat.id === highlightedUpper;
+
               return (
-                <button
+                <div
                   key={seat.id}
-                  type="button"
-                  disabled={!interactive || isSeatOccupied || isSeatReserved}
-                  onClick={() => handleSeatClick(seat)}
-                  title={`${seat.id} (${seat.status})`}
-                  className={`w-13 h-9 rounded border text-[11px] font-mono font-medium flex items-center justify-center transition-colors ${deskClass}`}
+                  ref={isHighlighted ? highlightedSeatRef : null}
+                  onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
+                  className="relative inline-flex"
                 >
-                  {isSelected ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : seat.id}
-                </button>
+                  <button
+                    type="button"
+                    disabled={!interactive || isSeatOccupied || isSeatReserved}
+                    onClick={() => handleSeatClick(seat)}
+                    className={`w-16 h-9 px-1 rounded border text-[11px] font-mono font-medium flex items-center justify-center transition-colors ${deskClass} ${
+                      isHighlighted ? 'ring-2 ring-[#1E3A8A] ring-offset-2 shadow-md' : ''
+                    }`}
+                  >
+                    {isSelected ? (
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    ) : isSeatOccupied && occupantName ? (
+                      <span className="truncate font-sans text-[10px] font-semibold">
+                        {shortOccupantLabel}
+                      </span>
+                    ) : (
+                      seat.id
+                    )}
+                  </button>
+                </div>
               );
             };
 
@@ -255,6 +344,68 @@ export const SeatMap = ({
           })}
         </div>
       </div>
+
+      {/* Hover Occupant Popup Card */}
+      {hoveredSeat?.seat?.occupant && (
+        <div
+          style={{
+            left: `${hoveredSeat.x}px`,
+            top: `${hoveredSeat.y}px`,
+            transform: hoveredSeat.showBelow
+              ? 'translate(-50%, 0)'
+              : 'translate(-50%, -100%)'
+          }}
+          className="fixed z-[70] pointer-events-none w-56 rounded-lg bg-white border border-slate-200 shadow-lg p-3 text-left"
+        >
+          <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-100">
+            <span className="font-mono text-[11px] font-bold text-slate-900">
+              {hoveredSeat.seat.id}
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                hoveredSeat.seat.occupant.status === 'Late'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : hoveredSeat.seat.occupant.status === 'Present'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-rose-50 text-rose-800 border-rose-200'
+              }`}
+            >
+              {hoveredSeat.seat.occupant.status || 'Occupied'}
+            </span>
+          </div>
+
+          <div className="text-xs font-semibold text-slate-900 leading-snug">
+            {hoveredSeat.seat.occupant.name}
+          </div>
+
+          {(hoveredSeat.seat.occupant.lmuId || hoveredSeat.seat.occupant.idCardNumber) && (
+            <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+              ID: {hoveredSeat.seat.occupant.lmuId || hoveredSeat.seat.occupant.idCardNumber}
+            </div>
+          )}
+
+          {hoveredSeat.seat.occupant.email && (
+            <div className="text-[11px] text-slate-500 truncate mt-0.5">
+              {hoveredSeat.seat.occupant.email}
+            </div>
+          )}
+
+          {(hoveredSeat.seat.occupant.moduleCode || hoveredSeat.seat.occupant.purpose) && (
+            <div className="mt-1.5 pt-1.5 border-t border-slate-100 text-[11px] text-slate-600 truncate">
+              {hoveredSeat.seat.occupant.moduleCode ? (
+                <span>
+                  Module:{' '}
+                  <span className="font-mono font-semibold text-slate-800">
+                    {hoveredSeat.seat.occupant.moduleCode}
+                  </span>
+                </span>
+              ) : (
+                hoveredSeat.seat.occupant.purpose
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Selection Bar */}
       {interactive && (

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Upload,
   Download,
@@ -8,20 +9,12 @@ import {
   Trash2,
   AlertCircle,
   X,
-  RefreshCw
+  RefreshCw,
+  MapPin
 } from 'lucide-react';
 import api from '../utils/api';
 import socket from '../utils/socket';
 import { useAuth } from '../context/AuthContext';
-
-const ROOM_OPTIONS = [
-  { code: 'AB-101', label: 'AB-101 — Alumni Block (30 seats)' },
-  { code: 'AB-102', label: 'AB-102 — Alumni Block (30 seats)' },
-  { code: 'AB-103', label: 'AB-103 — Alumni Block (30 seats)' },
-  { code: 'LAB-01', label: 'LAB-01 — Computer Lab (20 seats)' },
-  { code: 'LAB-02', label: 'LAB-02 — Computer Lab (20 seats)' },
-  { code: 'LAB-03', label: 'LAB-03 — Computer Lab (20 seats)' }
-];
 
 const STATUS_BADGES = {
   Present: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -37,7 +30,8 @@ export const ExamMonitoring = () => {
 
   const [candidates, setCandidates] = useState([]);
   const [summary, setSummary] = useState({ total: 0, present: 0, late: 0, absent: 0, pending: 0 });
-  const [venueTotals, setVenueTotals] = useState({ totalRooms: 6, totalCapacity: 150 });
+  const [venueTotals, setVenueTotals] = useState({ totalRooms: 0, totalCapacity: 0 });
+  const [roomOptions, setRoomOptions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [search, setSearch] = useState('');
@@ -88,7 +82,13 @@ export const ExamMonitoring = () => {
         setSummary(candRes.data.summary || { total: 0, present: 0, late: 0, absent: 0, pending: 0 });
       }
       if (sumRes.data.success) {
-        setVenueTotals(sumRes.data.totals || { totalRooms: 6, totalCapacity: 150 });
+        setVenueTotals(sumRes.data.totals || { totalRooms: 0, totalCapacity: 0 });
+        setRoomOptions(
+          (sumRes.data.byRoom || []).map((r) => ({
+            code: r.roomNumber,
+            label: `${r.roomNumber} — ${r.building} (${r.capacity} seats)`
+          }))
+        );
       }
     } catch (err) {
       console.error('Error loading exam data:', err);
@@ -167,6 +167,9 @@ export const ExamMonitoring = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       if (data.success) {
+        setSearch('');
+        setRoomFilter('all');
+        setStatusFilter('all');
         showToast(data.message, 'success');
         fetchExamData();
       }
@@ -201,8 +204,8 @@ export const ExamMonitoring = () => {
       fullName: '',
       email: '',
       moduleCode: 'CS6P05NI',
-      examRoom: 'AB-101',
-      seatNumber: 'S-05',
+      examRoom: roomOptions[0]?.code || '',
+      seatNumber: 'S-01',
       attendanceStatus: 'Pending'
     });
     setIsModalOpen(true);
@@ -256,6 +259,9 @@ export const ExamMonitoring = () => {
     try {
       const { data } = await api.delete(`/exams/candidates/${cand._id}`);
       if (data.success) {
+        setSearch('');
+        setRoomFilter('all');
+        setStatusFilter('all');
         showToast(data.message, 'success');
         fetchExamData();
       }
@@ -305,7 +311,7 @@ export const ExamMonitoring = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
+          {isInvigilator && (
             <>
               <button
                 onClick={handleDownloadTemplate}
@@ -318,27 +324,29 @@ export const ExamMonitoring = () => {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="krono-btn krono-btn-ghost text-xs disabled:opacity-50"
+                className="krono-btn krono-btn-primary text-xs disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>{isUploading ? 'Validating...' : 'Import Excel'}</span>
+                <span>{isUploading ? 'Importing...' : 'Import Excel'}</span>
               </button>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".xlsx"
+                accept=".xlsx,.xls"
                 onChange={handleExcelUpload}
                 className="hidden"
               />
-
-              <button
-                onClick={openAddModal}
-                className="krono-btn krono-btn-primary text-xs"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Add Candidate</span>
-              </button>
             </>
+          )}
+
+          {isAdmin && (
+            <button
+              onClick={openAddModal}
+              className="krono-btn krono-btn-ghost text-xs"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Add Candidate</span>
+            </button>
           )}
 
           {isInvigilator && (
@@ -445,8 +453,10 @@ export const ExamMonitoring = () => {
               onChange={(e) => setRoomFilter(e.target.value)}
               className="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-xs text-slate-700 focus:outline-none focus:border-blue-700"
             >
-              <option value="all">All 6 Venues</option>
-              {ROOM_OPTIONS.map((r) => (
+              <option value="all">
+                All {venueTotals.totalRooms} Venues
+              </option>
+              {roomOptions.map((r) => (
                 <option key={r.code} value={r.code}>
                   {r.label}
                 </option>
@@ -513,9 +523,16 @@ export const ExamMonitoring = () => {
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-700">{cand.moduleCode}</td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px] font-medium text-slate-800">
-                        {cand.examRoom} &middot; {cand.seatNumber}
-                      </span>
+                      <Link
+                        to={`/dashboard?room=${encodeURIComponent(cand.examRoom)}&seat=${encodeURIComponent(cand.seatNumber)}`}
+                        title={`View ${cand.examRoom} · ${cand.seatNumber} on venue seat map`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 border border-slate-200 font-mono text-[11px] font-medium text-slate-800 hover:bg-blue-50 hover:border-blue-300 hover:text-[#1E3A8A] transition-colors"
+                      >
+                        <MapPin className="w-3 h-3 text-[#1E3A8A]" />
+                        <span>
+                          {cand.examRoom} &middot; {cand.seatNumber}
+                        </span>
+                      </Link>
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -655,7 +672,7 @@ export const ExamMonitoring = () => {
                     onChange={(e) => setFormData({ ...formData, examRoom: e.target.value })}
                     className="w-full px-3 py-2 rounded-md bg-white border border-slate-300 font-mono text-slate-900 focus:outline-none focus:border-blue-700"
                   >
-                    {ROOM_OPTIONS.map((r) => (
+                    {roomOptions.map((r) => (
                       <option key={r.code} value={r.code}>
                         {r.code}
                       </option>

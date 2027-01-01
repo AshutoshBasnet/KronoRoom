@@ -24,10 +24,11 @@ const upload = multer({
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-excel'
     ];
-    if (allowed.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
+    const lowerName = file.originalname.toLowerCase();
+    if (allowed.includes(file.mimetype) || lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
       cb(null, true);
     } else {
-      cb(new Error('Only .xlsx Excel files are accepted.'));
+      cb(new Error('Only .xlsx or .xls Excel files are accepted.'));
     }
   }
 });
@@ -37,9 +38,9 @@ router.get('/summary', getExamSummary);
 
 // RBAC-protected routes
 router.get('/candidates', protect, requireRole(['student', 'teacher', 'admin']), getCandidates);
-router.get('/template', protect, requireRole('admin'), downloadExcelTemplate);
+router.get('/template', protect, requireRole(['admin', 'teacher']), downloadExcelTemplate);
 router.get('/export', protect, requireRole(['admin', 'teacher']), exportAttendanceExcel);
-router.post('/import', protect, requireRole('admin'), upload.single('file'), importCandidatesExcel);
+router.post('/import', protect, requireRole(['admin', 'teacher']), upload.single('file'), importCandidatesExcel);
 router.post('/candidates', protect, requireRole('admin'), createCandidate);
 router.put('/candidates/:id', protect, requireRole('admin'), updateCandidate);
 router.delete('/candidates/:id', protect, requireRole('admin'), deleteCandidate);

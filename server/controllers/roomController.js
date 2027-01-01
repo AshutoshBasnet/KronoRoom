@@ -76,17 +76,38 @@ export const getLiveStatus = async (req, res, next) => {
         const currentBooking = activeBookings[0] || null;
         const nextBooking = upcomingBookings[0] || null;
 
-        // Collect all occupied seats from active bookings
+        // Collect all occupied seats and occupant info from active bookings
         const occupiedSeatsSet = new Set();
+        const seatOccupants = {};
         let isFullRoomOccupied = false;
 
         activeBookings.forEach((b) => {
+          const occupantInfo = {
+            name: b.user?.name || 'Occupied',
+            idCardNumber: b.user?.idCardNumber || null,
+            email: b.user?.email || null,
+            department: b.user?.department || null,
+            purpose: b.purpose || null,
+            bookingType: b.bookingType || null,
+            endTime: b.endTime || null,
+            source: 'booking'
+          };
+
           if (Array.isArray(b.selectedSeats) && b.selectedSeats.length > 0) {
-            b.selectedSeats.forEach((s) => occupiedSeatsSet.add(s));
+            b.selectedSeats.forEach((s) => {
+              const code = String(s).trim().toUpperCase();
+              if (code) {
+                occupiedSeatsSet.add(code);
+                seatOccupants[code] = occupantInfo;
+              }
+            });
           } else if (b.seatNumber) {
             b.seatNumber.split(',').forEach((s) => {
-              const trimmed = s.trim();
-              if (trimmed) occupiedSeatsSet.add(trimmed);
+              const code = s.trim().toUpperCase();
+              if (code) {
+                occupiedSeatsSet.add(code);
+                seatOccupants[code] = occupantInfo;
+              }
             });
           } else {
             // Whole room booking (e.g., class lecture or maintenance)
@@ -116,9 +137,21 @@ export const getLiveStatus = async (req, res, next) => {
         const pendingCount = roomCandidates.filter((c) => c.attendanceStatus === 'Pending').length;
         const lateCount = roomCandidates.filter((c) => c.attendanceStatus === 'Late').length;
 
-        // Add present/late exam candidate seats into occupiedSeatsSet
+        // Add present/late exam candidate seats into occupiedSeatsSet and seatOccupants
         presentCandidates.forEach((c) => {
-          if (c.seatNumber) occupiedSeatsSet.add(c.seatNumber);
+          if (c.seatNumber) {
+            const code = String(c.seatNumber).trim().toUpperCase();
+            occupiedSeatsSet.add(code);
+            seatOccupants[code] = {
+              name: c.fullName,
+              lmuId: c.lmuId,
+              email: c.email,
+              moduleCode: c.moduleCode,
+              status: c.attendanceStatus,
+              checkedInAt: c.checkedInAt || null,
+              source: 'exam'
+            };
+          }
         });
 
         const occupiedSeats = Array.from(occupiedSeatsSet);
@@ -129,6 +162,7 @@ export const getLiveStatus = async (req, res, next) => {
           isOccupied: activeBookings.length > 0 || presentCandidates.length > 0,
           isFullRoomOccupied,
           occupiedSeats,
+          seatOccupants,
           reservedSeats,
           occupiedCount: isFullRoomOccupied ? room.capacity : occupiedSeats.length,
           availableSeatsCount: isFullRoomOccupied

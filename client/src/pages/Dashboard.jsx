@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import api from '../utils/api';
 import socket from '../utils/socket';
@@ -11,6 +11,7 @@ import SeatLayoutModal from '../components/SeatLayoutModal';
 
 export const Dashboard = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [liveRoomsData, setLiveRoomsData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -28,6 +29,7 @@ export const Dashboard = () => {
   const [selectedRoomForBooking, setSelectedRoomForBooking] = useState(null);
   const [initialSeatForBooking, setInitialSeatForBooking] = useState(null);
   const [selectedRoomForSeatMap, setSelectedRoomForSeatMap] = useState(null);
+  const [highlightedSeat, setHighlightedSeat] = useState(null);
 
   const showNotification = (msg) => {
     setToastMessage(msg);
@@ -85,6 +87,22 @@ export const Dashboard = () => {
       socket.off('exam:attendanceUpdated', handleExamUpdated);
     };
   }, [fetchLiveStatus]);
+
+  // Deep-link from Attendance Roster (?room=HALL-01&seat=S-01) -> open Seat Layout & highlight assigned seat
+  useEffect(() => {
+    const roomParam = searchParams.get('room');
+    const seatParam = searchParams.get('seat');
+    if (!roomParam || liveRoomsData.length === 0) return;
+
+    const targetRoom = liveRoomsData.find(
+      (item) => item.room?.roomNumber?.toUpperCase() === roomParam.trim().toUpperCase()
+    );
+    if (targetRoom) {
+      setSelectedRoomForSeatMap(targetRoom);
+      setHighlightedSeat(seatParam ? seatParam.trim().toUpperCase() : null);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, liveRoomsData, setSearchParams]);
 
   const buildings = Array.from(
     new Set(liveRoomsData.map((item) => item.room?.building).filter(Boolean))
@@ -272,8 +290,12 @@ export const Dashboard = () => {
       {/* Architectural Seat Map Modal */}
       <SeatLayoutModal
         isOpen={!!selectedRoomForSeatMap}
-        onClose={() => setSelectedRoomForSeatMap(null)}
+        onClose={() => {
+          setSelectedRoomForSeatMap(null);
+          setHighlightedSeat(null);
+        }}
         roomData={selectedRoomForSeatMap}
+        highlightedSeat={highlightedSeat}
         onBookRoom={(data, selectedSeats) => {
           if (!user) {
             window.location.href = '/login/faculty';
@@ -295,6 +317,7 @@ export const Dashboard = () => {
         isOccupied={selectedRoomForBooking?.isOccupied || false}
         isFullRoomOccupied={selectedRoomForBooking?.isFullRoomOccupied || false}
         occupiedSeats={selectedRoomForBooking?.occupiedSeats || []}
+        seatOccupants={selectedRoomForBooking?.seatOccupants || {}}
         reservedSeats={selectedRoomForBooking?.reservedSeats || []}
         currentBooking={selectedRoomForBooking?.currentBooking || null}
         initialSeat={initialSeatForBooking}
